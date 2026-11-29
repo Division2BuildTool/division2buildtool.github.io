@@ -17,7 +17,8 @@
 }
 
 :root {
-    --bg: #0d0d0d;
+    /* 默认主题（黑）色板；各主题精确值由 Core AppThemes 经 d2bt.applyThemeColors 注入 */
+    --bg: #111111;
     --panel: #151515;
     --panel-2: #1b1b1b;
     --border: #2c2c2c;
@@ -40,20 +41,6 @@ html[data-font="2"] {
 
 html[data-font="3"] {
     --font-ui: 'Division3', 'Microsoft YaHei', 'PingFang SC', sans-serif;
-}
-
-html[data-bg="0"] {
-    --bg: #000000;
-    --panel: #0b0b0b;
-    --panel-2: #121212;
-    --border: #242424;
-}
-
-html[data-bg="2"] {
-    --bg: #1e1e1e;
-    --panel: #262626;
-    --panel-2: #2e2e2e;
-    --border: #3a3a3a;
 }
 
 * {
@@ -90,6 +77,7 @@ a {
 .app-bar {
     display: flex;
     align-items: center;
+    flex-wrap: nowrap;
     gap: 14px;
     padding: 14px 22px;
     background: linear-gradient(180deg, var(--panel-2), var(--panel));
@@ -121,22 +109,104 @@ a {
 
 .app-nav {
     display: flex;
-    flex-wrap: wrap;
+    flex: 1 1 auto;
+    flex-wrap: nowrap;
+    justify-content: flex-end;
     gap: 4px;
     margin-left: auto;
+    min-width: 0;
+    /* 初始化前先裁切，Priority+ 布局完成后放开，避免「更多」下拉被裁掉 */
+    overflow: hidden;
+    scrollbar-width: none;
 }
 
-.app-nav a {
+.app-nav.nav-ready {
+    overflow: visible;
+}
+
+.app-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.app-nav a,
+.app-nav .app-nav-more-btn {
     font-size: calc(13px * var(--font-scale));
     color: var(--muted);
     padding: 6px 14px;
     border: 1px solid transparent;
+    white-space: nowrap;
+    flex: 0 0 auto;
 }
 
 .app-nav a.active {
     color: var(--accent);
     border-color: rgba(255, 109, 16, 0.5);
     background: rgba(255, 109, 16, 0.08);
+}
+
+.app-nav-more {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+}
+
+.app-nav-more.nav-empty {
+    display: none;
+}
+
+.app-nav-more-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    background: transparent;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+.app-nav-more-btn:hover,
+.app-nav-more.open .app-nav-more-btn {
+    color: var(--accent);
+    border-color: rgba(255, 109, 16, 0.5);
+}
+
+.app-nav-more.open .app-nav-more-btn {
+    background: rgba(255, 109, 16, 0.08);
+}
+
+.nav-caret {
+    font-size: 0.8em;
+    line-height: 1;
+}
+
+.app-nav-more-list {
+    display: none;
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    z-index: 120;
+    min-width: 168px;
+    flex-direction: column;
+    gap: 2px;
+    padding: 4px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+}
+
+.app-nav-more.open .app-nav-more-list {
+    display: flex;
+}
+
+.app-nav-more-list .nav-link {
+    display: block;
+    padding: 7px 12px;
+    border: 0;
+    text-align: left;
+}
+
+.app-nav-more-list .nav-link.active {
+    color: var(--accent);
+    background: rgba(255, 109, 16, 0.1);
 }
 
 .app-main {
@@ -213,22 +283,6 @@ a {
     accent-color: var(--accent);
     width: 15px;
     height: 15px;
-}
-
-.action {
-    margin-left: auto;
-    background: var(--accent);
-    color: #111;
-    border: 0;
-    padding: 8px 18px;
-    font-family: inherit;
-    font-size: calc(13px * var(--font-scale));
-    cursor: pointer;
-    letter-spacing: 1px;
-}
-
-.action:hover {
-    filter: brightness(1.1);
 }
 
 .table-wrap {
@@ -349,37 +403,100 @@ a {
     top: 0.5rem;
 }
 
-.loading-progress {
+/* ===== 首屏加载：橙色 HUD 圆环 ===== */
+.loading-screen {
     position: relative;
-    display: block;
-    width: 8rem;
-    height: 8rem;
-    margin: 20vh auto 1rem auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    background: #0d0d0f;
 }
 
-.loading-progress circle {
+.loading-ring {
+    display: block;
+    width: min(300px, 72vw);
+    height: min(300px, 72vw);
+}
+
+.loading-ring circle,
+.loading-ring path {
     fill: none;
-    stroke: #333;
-    stroke-width: 0.6rem;
+}
+
+/* 最外圈断续细环 */
+.loading-ring-faint {
+    stroke: #26262a;
+    stroke-width: 0.4;
+    stroke-dasharray: 26 8 4 8;
+}
+
+/* 刻度环：用虚线模拟刻度 */
+.loading-ring-ticks {
+    stroke: #4a4a4f;
+    stroke-width: 2.4;
+    stroke-dasharray: 0.6 3.2;
+    transform-origin: 50% 50%;
+}
+
+.loading-ring-ticks-spin {
+    animation: loading-ring-spin 24s linear infinite;
+}
+
+@keyframes loading-ring-spin {
+    to { transform: rotate(360deg); }
+}
+
+/* 内外细线环 */
+.loading-ring-line {
+    stroke: #2c2c30;
+    stroke-width: 0.4;
+}
+
+/* 环外四处橙色装饰短弧 */
+.loading-ring-decor path {
+    stroke: var(--accent);
+    stroke-width: 0.7;
+    opacity: 0.85;
+}
+
+/* 进度底环 */
+.loading-ring-track {
+    stroke: #232326;
+    stroke-width: 3;
+}
+
+/* 进度环（橙色）。Blazor 通过 --blazor-load-percentage 更新进度。
+   r=32 时周长约 201 用户单位，占 viewBox 归一化对角线(100)的 201%，
+   故系数为 2.01，进度 100% 时正好画满一圈。 */
+.loading-ring-progress {
+    stroke: var(--accent);
+    stroke-width: 3;
     transform-origin: 50% 50%;
     transform: rotate(-90deg);
+    stroke-dasharray: calc(2.01 * var(--blazor-load-percentage, 0%)), 500%;
+    transition: stroke-dasharray 0.1s ease-in-out;
 }
 
-.loading-progress circle:last-child {
-    stroke: var(--accent);
-    stroke-dasharray: calc(3.141 * var(--blazor-load-percentage, 0%) * 0.8), 500%;
-    transition: stroke-dasharray 0.05s ease-in-out;
-}
-
-.loading-progress-text {
+/* 百分比文字：Blazor 通过 --blazor-load-percentage-text 更新文本 */
+.loading-ring-text {
     position: absolute;
-    text-align: center;
-    font-weight: bold;
-    inset: calc(20vh + 3.25rem) 0 auto 0.2rem;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    color: var(--accent);
+    /* 固定软件字体1（Division1），不随字体设置变化 */
+    font-family: 'Division1', 'Microsoft YaHei', 'PingFang SC', sans-serif;
+    font-size: calc(30px * var(--font-scale, 1));
+    font-weight: 500;
+    letter-spacing: 2px;
+    font-variant-numeric: tabular-nums;
 }
 
-.loading-progress-text:after {
-    content: var(--blazor-load-percentage-text, "Loading");
+.loading-ring-text:after {
+    content: var(--blazor-load-percentage-text, "0%");
 }
 
 @media (max-width: 720px) {
@@ -412,10 +529,24 @@ a {
 }
 
 /* ===== 配装编辑页 ===== */
+/* 配装页整体背景为纯黑 */
+body:has(.build-page) {
+    background: #000;
+}
+
 .build-page {
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 4px;
+    /* 与两栏等宽（2×500 + 8 间距），整体居中，使标题左边缘与内容对齐 */
+    width: 100%;
+    max-width: 1008px;
+    margin: 0 auto;
+}
+
+/* 单栏布局下容器收窄到单栏宽度 */
+html[data-layout="single"] .build-page {
+    max-width: 500px;
 }
 
 .build-toolbar {
@@ -423,10 +554,8 @@ a {
     flex-wrap: wrap;
     gap: 14px 22px;
     padding: 12px 14px;
-    background:
-        linear-gradient(180deg, rgba(255, 109, 16, 0.07), transparent 55%),
-        var(--panel);
-    border: 1px solid #333;
+    border: 0;
+    border-left: 4px solid var(--accent);
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
 }
 
@@ -434,7 +563,7 @@ a {
     display: flex;
     align-items: center;
     flex-wrap: wrap;
-    gap: 8px;
+    gap: 2px;
 }
 
 .toolbar-label {
@@ -489,27 +618,47 @@ a {
     border-color: #4a4a4a;
 }
 
+/* ===== 通用按钮：所有普通操作按钮共用这一套定义 =====
+   以后改按钮外观只需改这里；计算武器 / 侧边标签 / 快速设置 / 配装项等专用按钮各自独立。 */
+.action,
 button.action,
-button.ghost {
-    background: var(--accent);
-    color: #111;
-    border: 1px solid var(--accent);
+button.ghost,
+.ghost {
     padding: 6px 14px;
+    border: 1px solid var(--border);
     font-family: inherit;
     font-size: calc(12px * var(--font-scale));
     cursor: pointer;
+    letter-spacing: 1px;
+    text-align: center;
 }
 
-button.ghost {
+button.ghost,
+.ghost {
     background: #171717;
     color: var(--text);
-    border-color: var(--border);
+}
+
+.action,
+button.action {
+    margin-left: auto;
+    background: linear-gradient(180deg, #ff822f, #e85f05);
+    border-color: #ff8a3d;
+    color: #111;
+    box-shadow: 0 4px 16px rgba(255, 109, 16, 0.22);
+    font-weight: 600;
 }
 
 button.ghost:hover,
-button.action:hover {
+.ghost:hover {
     border-color: var(--accent);
     color: var(--accent);
+}
+
+.action:hover,
+button.action:hover {
+    filter: brightness(1.08);
+    color: #111;
 }
 
 button.ghost.active {
@@ -520,13 +669,14 @@ button.ghost.active {
 
 .build-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr);
-    gap: 16px;
+    /* 两栏始终等宽：单栏可用宽度不足 2×370+间距 时切换为单栏，两栏各 500px 封顶 */
+    grid-template-columns: repeat(2, minmax(0, 500px));
+    gap: 8px;
     align-items: start;
 }
 
 html[data-layout="single"] .build-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 500px);
 }
 
 html[data-layout="single"] .side-column {
@@ -540,8 +690,13 @@ html[data-layout="single"] .side-column {
 .side-column {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 4px;
     min-width: 0;
+}
+
+/* 单栏模式下配装面板同样不超过 500px */
+.slot-column {
+    max-width: 500px;
 }
 
 .column-title {
@@ -569,20 +724,31 @@ html[data-layout="single"] .side-column {
 
 .item-card {
     position: relative;
-    border: 1px solid var(--border);
+    min-width: 0;
+    border: 0;
     border-left: 4px solid var(--item-color, var(--accent));
     background: var(--panel);
-    background:
-        linear-gradient(100deg, color-mix(in srgb, var(--item-color, #ff6d10) 15%, transparent), transparent 58%),
-        linear-gradient(180deg, #191919, #131313);
+    /* 与 App 一致：单层水平渐变，从暗色品牌色到纯黑 */
+    background: linear-gradient(to right, var(--item-start, #222222), #000 100%);
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 20px rgba(0, 0, 0, 0.22);
-    transition: border-color 0.15s ease, transform 0.15s ease;
     padding: 8px 10px;
+    -webkit-tap-highlight-color: transparent;
 }
 
+/* 武器卡片：渐变到中线即纯黑 */
+.item-card-weapon {
+    background: linear-gradient(to right, var(--item-start, #222222), #000 50%);
+}
+
+/* 卡片本体不响应悬停：仅提升层级，保证天赋提示显示在相邻卡片之上 */
 .item-card:hover {
-    border-color: color-mix(in srgb, var(--item-color, #ff6d10) 55%, #2c2c2c);
     z-index: 5;
+}
+
+/* 移动端点按/长按不出现高亮反馈 */
+.item-card button,
+.item-card select {
+    -webkit-tap-highlight-color: transparent;
 }
 
 .item-head {
@@ -614,7 +780,7 @@ html[data-layout="single"] .side-column {
     letter-spacing: 0.5px;
     white-space: nowrap;
     overflow: hidden;
-    text-overflow: ellipsis;
+    text-overflow: clip;
 }
 
 .item-sub {
@@ -643,21 +809,6 @@ html[data-layout="single"] .side-column {
     accent-color: var(--accent);
 }
 
-.mini-button {
-    background: #111;
-    color: var(--text);
-    border: 1px solid var(--border);
-    padding: 3px 10px;
-    font-family: inherit;
-    font-size: calc(11px * var(--font-scale));
-    cursor: pointer;
-}
-
-.mini-button:hover {
-    border-color: var(--accent);
-    color: var(--accent);
-}
-
 .item-rows {
     display: flex;
     flex-direction: column;
@@ -668,7 +819,12 @@ html[data-layout="single"] .side-column {
 .item-row {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
+}
+
+/* 卡片内所有行固定高度：空词条也保留占位，切换时不会挤动其它行 */
+.item-card .item-row {
+    height: 20px;
 }
 
 .row-icon {
@@ -689,16 +845,13 @@ html[data-layout="single"] .side-column {
 .item-row .row-select {
     flex: 1;
     min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
 }
 
 .item-row .row-select.wide {
     flex: 1;
-}
-
-.item-row .row-value {
-    width: 82px;
-    flex: none;
-    text-align: right;
 }
 
 .item-tip {
@@ -755,21 +908,21 @@ html[data-layout="single"] .side-column {
 
 .result-cell strong {
     color: var(--text);
-    font-weight: 600;
+    font-weight: 400;
     font-size: calc(12.5px * var(--font-scale));
 }
 
 .talent-line {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
     padding: 4px 0;
     font-size: calc(12px * var(--font-scale));
 }
 
 .talent-line img {
-    width: 22px;
-    height: 22px;
+    width: 16px;
+    height: 16px;
     object-fit: contain;
 }
 
@@ -781,7 +934,7 @@ html[data-layout="single"] .side-column {
 .talent-bonus {
     color: var(--muted);
     overflow: hidden;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     white-space: nowrap;
 }
 
@@ -858,23 +1011,17 @@ html[data-layout="single"] .side-column {
 }
 
 .picker-types {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
     padding: 10px 16px 0;
 }
 
-.picker-type {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.picker-type img {
-    width: 18px;
-    height: 18px;
-    object-fit: contain;
-    flex: none;
+.picker-type span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: clip;
+    white-space: nowrap;
 }
 
 .picker-list {
@@ -911,13 +1058,13 @@ html[data-layout="single"] .side-column {
 .picker-item {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 1px;
     text-align: left;
     background: var(--panel-2);
     color: var(--text);
     border: 1px solid var(--border);
     border-left: 3px solid var(--item-color, var(--accent));
-    padding: 6px 10px;
+    padding: 2px;
     font-family: inherit;
     font-size: calc(12px * var(--font-scale));
     cursor: pointer;
@@ -929,8 +1076,8 @@ html[data-layout="single"] .side-column {
 }
 
 .picker-item img {
-    width: 28px;
-    height: 28px;
+    width: 20px;
+    height: 20px;
     object-fit: contain;
     flex: none;
 }
@@ -939,7 +1086,7 @@ html[data-layout="single"] .side-column {
     flex: none;
     max-width: 45%;
     overflow: hidden;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     white-space: nowrap;
 }
 
@@ -1017,7 +1164,7 @@ html[data-layout="single"] .side-column {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
-    margin-top: 10px;
+    margin-top: 0px;
 }
 
 .build-item {
@@ -1033,7 +1180,7 @@ html[data-layout="single"] .side-column {
     cursor: pointer;
     max-width: 100%;
     overflow: hidden;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     white-space: nowrap;
 }
 
@@ -1089,7 +1236,7 @@ html[data-layout="single"] .side-column {
 }
 
 .qr-box {
-    margin-top: 12px;
+    margin: 12px auto 0;
     background: #fff;
     padding: 8px;
     width: 166px;
@@ -1106,19 +1253,22 @@ html[data-layout="single"] .side-column {
 }
 
 .result-note {
-    margin-top: 10px;
+    margin-top: 0px;
     font-size: calc(12px * var(--font-scale));
-    color: var(--muted);
+    color: var(--text);
     line-height: 1.5;
 }
 
 @media (max-width: 900px) {
-    .build-grid {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
     .picker-list {
         grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+/* 单栏可用宽度不足以让两栏各占 370px 时改为单栏（792px 视口 ≈ 756px 内容宽） */
+@media (max-width: 791px) {
+    .build-grid {
+        grid-template-columns: minmax(0, 500px);
     }
 }
 
@@ -1227,6 +1377,19 @@ html[data-layout="single"] .side-column {
     line-height: 1.5;
 }
 
+/* 品牌页：品牌名与灰色全称同一行、底部对齐 */
+.brand-title-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+}
+
+/* 品牌/装备组加成文本自带换行，按原样多行展现 */
+.lib-text.brand-bonus {
+    white-space: pre-line;
+}
+
 .lib-sub,
 .lib-attr {
     font-size: calc(11px * var(--font-scale));
@@ -1279,12 +1442,7 @@ html[data-layout="single"] .side-column {
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
-}
-
-.settings-value {
     margin-left: auto;
-    font-size: calc(12px * var(--font-scale));
-    color: var(--muted);
 }
 
 .seg {
@@ -1309,12 +1467,6 @@ html[data-layout="single"] .side-column {
 }
 
 @media (max-width: 900px) {
-    .app-nav {
-        width: 100%;
-        order: 3;
-        margin-left: 0;
-    }
-
     .app-nav a {
         padding: 5px 10px;
         font-size: calc(12px * var(--font-scale));
@@ -1322,10 +1474,6 @@ html[data-layout="single"] .side-column {
 
     .settings-label {
         width: 100%;
-    }
-
-    .settings-value {
-        margin-left: 0;
     }
 
     .lib-icon {
@@ -1337,12 +1485,14 @@ html[data-layout="single"] .side-column {
 /* ===== 移动端与触控 ===== */
 html {
     -webkit-text-size-adjust: 100%;
+    /* 深色主题：让原生复选框、单选钮、下拉列表、滚动条按深色渲染 */
+    color-scheme: dark;
 }
 
 .action,
 button.action,
 button.ghost,
-.mini-button,
+.ghost,
 .lib-tab,
 .seg,
 .nav-link,
@@ -1374,7 +1524,7 @@ input {
     .action,
     button.action,
     button.ghost,
-    .mini-button,
+    .ghost,
     .lib-tab,
     .seg,
     .build-item,
@@ -1390,36 +1540,34 @@ input {
 }
 
 @media (max-width: 720px) {
+    /* 窄屏隐藏品牌区，导航栏与页面内容都保持单行 */
     .app-bar {
-        gap: 10px;
-        padding: 10px 12px;
-        flex-wrap: wrap;
+        gap: 0;
+        padding: 8px 12px;
+        flex-wrap: nowrap;
+        overflow: visible;
     }
 
-    .brand-logo {
-        width: 30px;
-        height: 30px;
-    }
-
-    .brand-title {
-        font-size: calc(16px * var(--font-scale));
-        letter-spacing: 1px;
-        white-space: nowrap;
-    }
-
-    .brand-sub {
+    .brand-logo,
+    .brand-text {
         display: none;
     }
 
     .app-nav {
-        order: 3;
-        width: 100%;
+        order: 0;
+        flex: 1 1 auto;
+        width: auto;
+        justify-content: flex-start;
         margin-left: 0;
-        padding-top: 6px;
-        border-top: 1px solid var(--border);
+        padding-top: 0;
+        border-top: 0;
         flex-wrap: nowrap;
-        overflow-x: auto;
+        overflow: hidden;
         scrollbar-width: none;
+    }
+
+    .app-nav.nav-ready {
+        overflow: visible;
     }
 
     .app-nav::-webkit-scrollbar {
@@ -1436,7 +1584,7 @@ input {
     }
 
     .app-main {
-        padding: 14px 10px calc(28px + env(safe-area-inset-bottom));
+        padding: 4px 4px calc(28px + env(safe-area-inset-bottom));
     }
 
     .page-intro h1 {
@@ -1491,10 +1639,6 @@ input {
         height: 16px;
     }
 
-    .item-row .row-value {
-        width: 76px;
-    }
-
     .item-tip {
         padding-left: 26px;
     }
@@ -1522,8 +1666,13 @@ input {
     }
 
     .picker-columns {
-        gap: 6px;
-        padding: 10px 12px 14px;
+        gap: 4px;
+        padding: 2px 4px 2px;
+    }
+
+    .picker-types {
+        gap: 4px;
+        padding: 2px 4px 0;
     }
 
     .qr-box {
@@ -1721,18 +1870,6 @@ input {
     color: #9a9a9a;
 }
 
-button.action {
-    background: linear-gradient(180deg, #ff822f, #e85f05);
-    border-color: #ff8a3d;
-    box-shadow: 0 4px 16px rgba(255, 109, 16, 0.22);
-    font-weight: 600;
-}
-
-button.action:hover {
-    filter: brightness(1.08);
-    color: #111;
-}
-
 .column-title::before {
     content: "";
     width: 3px;
@@ -1749,39 +1886,37 @@ button.action:hover {
 .skill-cards {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 2px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    gap: 4px;
 }
 
 .skill-card {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 4px;
     min-width: 0;
-    padding: 8px 10px;
-    background: linear-gradient(180deg, #191919, #121212);
-    border: 1px solid var(--border);
-    border-left: 3px solid var(--accent);
+    padding: 4px;
+    background: transparent;
+    border: 0;
+    border-left: 4px solid #aaaaaa;
     font-size: calc(12px * var(--font-scale));
 }
 
 .skill-card img {
-    width: 26px;
-    height: 26px;
+    width: 20px;
+    height: 20px;
     object-fit: contain;
     flex: none;
 }
 
 .skill-card span {
     overflow: hidden;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     white-space: nowrap;
 }
 
 .side-tabs {
-    display: flex;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
     padding: 3px;
     background: #0e0e0e;
@@ -1789,9 +1924,8 @@ button.action:hover {
 }
 
 .side-tab {
-    flex: 1;
     min-width: 0;
-    padding: 8px 6px;
+    padding: 8px 4px;
     background: transparent;
     color: var(--muted);
     border: 0;
@@ -1832,6 +1966,9 @@ button.action:hover {
 
 .param-panel {
     border-color: rgba(255, 100, 100, 0.26);
+    /* 纯色底：分组标题要用同色不透明底盖住分组框上线，渐变底会露出色块 */
+    --param-bg: #141414;
+    background: var(--param-bg);
 }
 
 .build-panel,
@@ -1886,10 +2023,10 @@ button.action:hover {
 
 .result-table td {
     color: var(--text);
-    font-weight: 600;
+    font-weight: 400;
 }
 
-@media (min-width: 901px) {
+@media (min-width: 792px) {
     .side-column {
         position: sticky;
         top: 88px;
@@ -1911,13 +2048,10 @@ button.action:hover {
 }
 
 @media (max-width: 900px) {
-    .side-tabs {
-        overflow-x: auto;
-    }
-
     .side-tab {
-        flex: none;
-        padding: 8px 12px;
+        padding: 8px 2px;
+        font-size: calc(11px * var(--font-scale));
+        letter-spacing: 0;
     }
 }
 
@@ -1927,11 +2061,11 @@ button.action:hover {
     }
 
     .build-grid {
-        gap: 12px;
+        gap: 4px;
     }
 
     .panel {
-        padding: 10px 12px;
+        padding: 6px 6px;
     }
 
     .item-card-weapon .item-icon {
@@ -1955,10 +2089,7 @@ button.action:hover {
 .gear-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 2px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
+    gap: 4px;
 }
 
 .gear-grid .slot {
@@ -1992,11 +2123,7 @@ button.action:hover {
 
 .item-rows-split .mod-rows {
     padding-left: 16px;
-    border-left: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.item-rows-split .row-value {
-    width: 64px;
+    gap: 2px;
 }
 
 .item-rows-split .item-tip {
@@ -2006,23 +2133,6 @@ button.action:hover {
 .item-rows-split .item-row select,
 .gear-grid .item-row select {
     min-width: 0;
-}
-
-.gear-grid .item-row .row-value {
-    width: 62px;
-}
-
-@media (max-width: 720px) {
-    .item-rows-split {
-        grid-template-columns: minmax(0, 1fr);
-    }
-
-    .item-rows-split .mod-rows {
-        padding-left: 0;
-        padding-top: 6px;
-        border-left: 0;
-        border-top: 1px solid rgba(255, 255, 255, 0.08);
-    }
 }
 
 /* ===== 天赋说明改为悬停显示 ===== */
@@ -2064,13 +2174,36 @@ button.skill-card {
 
 button.skill-card:hover,
 button.skill-card:focus-visible {
-    border-color: var(--accent);
-    background: linear-gradient(180deg, #1d1d1d, #141414);
+    border-color: #aaaaaa;
+    background: transparent;
 }
 
 .picker-item.active {
     border-color: var(--accent);
     background: rgba(255, 109, 16, 0.12);
+}
+
+/* 武器类型按钮：左侧色条固定为灰色，悬停/选中时也不变色 */
+.picker-item.picker-type:hover,
+.picker-item.picker-type.active {
+    border-color: var(--accent);
+    border-left-color: #aaaaaa;
+}
+
+/* 技能选择列表：与顶部工具栏一致，无背景无边框，只保留灰色品色条 */
+.picker-item.skill-item {
+    background: transparent;
+    border: 0;
+    border-left: 3px solid #aaaaaa;
+}
+
+.picker-item.skill-item:hover {
+    border-color: #aaaaaa;
+}
+
+.picker-item.skill-item.active {
+    background: rgba(255, 109, 16, 0.12);
+    border-color: #aaaaaa;
 }
 
 /* ===== 工具栏分行与武器显示开关 ===== */
@@ -2115,7 +2248,7 @@ button.skill-card:focus-visible {
 .item-pick .item-name {
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     white-space: nowrap;
 }
 
@@ -2139,30 +2272,31 @@ button.skill-card:focus-visible {
 /* ===== 武器与装备始终双列 ===== */
 .weapon-grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
+    gap: 4px;
 }
 
 @media (max-width: 720px) {
+    /* 技能卡片与武器装备保持同一列间距，两列分界才能上下对齐 */
     .weapon-grid,
-    .gear-grid {
-        gap: 8px;
+    .gear-grid,
+    .skill-cards {
+        gap: 4px 2px;
     }
 
     .weapon-grid .item-card,
     .gear-grid .item-card {
-        padding: 8px;
+        padding: 2px;
+    }
+
+    /* 与装备卡片同内边距，图标/文字的横向起点保持一致 */
+    .skill-card {
+        padding: 2px;
     }
 
     .weapon-grid .row-icon,
     .gear-grid .row-icon {
         width: 16px;
         height: 16px;
-    }
-
-    .weapon-grid .item-row .row-value,
-    .gear-grid .item-row .row-value {
-        width: 44px;
     }
 
     .weapon-grid .item-icon {
@@ -2192,44 +2326,17 @@ button.skill-card:focus-visible {
     min-width: 0;
 }
 
-.weapon-grid .item-row .row-value,
-.gear-grid .item-row .row-value {
-    flex: 1 1 0;
-    width: auto;
-    min-width: 38px;
-    padding-left: 4px;
-    padding-right: 4px;
-}
-
 @media (max-width: 720px) {
     .item-rows-split {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 4px;
     }
 
     .item-rows-split .mod-rows {
-        padding-left: 12px;
+        padding-left: 4px;
         padding-top: 0;
-        border-left: 1px solid rgba(255, 255, 255, 0.08);
         border-top: 0;
-    }
-
-    .weapon-grid .row-icon {
-        width: 18px;
-        height: 18px;
-    }
-
-    .gear-grid .row-icon {
-        width: 16px;
-        height: 16px;
-    }
-
-    .weapon-grid .item-icon {
-        width: 64px;
-        height: 30px;
-    }
-
-    .weapon-grid .item-name {
-        font-size: calc(13px * var(--font-scale));
+        gap: 1px;
     }
 }
 
@@ -2268,23 +2375,19 @@ button.row-icon-button {
     cursor: pointer;
 }
 
-button.row-icon-button:hover img {
-    filter: brightness(1.25);
-}
-
 .row-unit {
     flex: none;
-    margin-left: -8px;
+    margin-left: 0;
     padding-left: 0;
     color: var(--accent);
-    font-size: calc(11px * var(--font-scale));
+    font-size: inherit;
     line-height: 1;
     text-align: left;
 }
 
 .build-note {
     width: 100%;
-    margin-top: 8px;
+    margin-top: 0px;
     padding: 8px 10px;
     background: rgba(255, 255, 255, 0.04);
     border: 1px solid rgba(255, 255, 255, 0.12);
@@ -2407,6 +2510,20 @@ button.row-icon-button:hover img {
     border-radius: 4px;
 }
 
+/* 收款二维码弹窗：复用 picker-overlay / picker-panel 弹层样式 */
+.sponsor-dialog {
+    width: min(360px, 100%);
+}
+
+.sponsor-dialog .sponsor-img {
+    margin: 16px auto 12px;
+}
+
+.sponsor-dialog-tip {
+    padding: 0 16px 14px;
+    text-align: center;
+}
+
 .sponsor-list {
     display: flex;
     flex-direction: column;
@@ -2475,51 +2592,12 @@ select option {
     color: var(--text);
 }
 
-/* ===== 词条数值输入框：无边框，文字与单位使用主题色 ===== */
-.item-row input.row-value {
-    background: transparent;
-    border: none;
-    box-shadow: none;
-    padding: 2px 0;
-    color: var(--accent);
-    -moz-appearance: textfield;
-    appearance: textfield;
-}
-
-.item-row input.row-value:focus {
-    outline: none;
-    border: none;
-    color: var(--accent);
-}
-
-.item-row input.row-value::-webkit-outer-spin-button,
-.item-row input.row-value::-webkit-inner-spin-button {
-    -webkit-appearance: none;
-    margin: 0;
-}
-
-/* ===== 数值与单位紧贴：数值右对齐，单位左对齐 ===== */
-.item-row input.row-value {
-    text-align: right;
-    padding-right: 0;
-}
-
-.weapon-grid .item-row input.row-value,
-.gear-grid .item-row input.row-value {
-    padding-right: 0;
-}
-
-@media (max-width: 720px) {
-    .row-unit {
-        margin-left: -6px;
-    }
-}
-
 /* ===== 略微缩小属性/天赋行间距 ===== */
-.item-rows:not(.item-rows-split),
+/* 卡片表格自身用 .card-sheet 的行列间距，不能被这里的 gap 覆盖 */
+.item-rows:not(.item-rows-split):not(.card-sheet),
 .attr-rows,
 .mod-rows {
-    gap: 4px;
+    gap: 2px;
 }
 
 /* ===== P1 配装页对齐桌面端 ===== */
@@ -2562,7 +2640,9 @@ select option {
 }
 
 .calc-panel {
-    padding: 8px;
+    padding: 0;
+    background: transparent;
+    border: 0;
 }
 
 .calc-buttons {
@@ -2572,7 +2652,7 @@ select option {
 }
 
 .calc-btn {
-    padding: 8px 6px;
+    padding: 6px 6px;
     background: var(--weapon-color, var(--accent));
     color: #fff;
     border: 1px solid color-mix(in srgb, var(--weapon-color, #ff6d10) 70%, #000);
@@ -2588,11 +2668,11 @@ select option {
 }
 
 .result-panel {
-    padding: 8px;
+    padding: 1px 4px;
 }
 
 .result-group {
-    padding: 6px 10px;
+    padding: 0px 4px;
     background: rgba(0, 0, 0, 0.18);
     border: 1px solid var(--border);
 }
@@ -2621,61 +2701,161 @@ select option {
     border-color: rgba(255, 209, 114, 0.75);
 }
 
+/* 数据面板对齐 APP：每项由「宽标签 + 窄数值」组成，每行三组 */
 .result-panel .result-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0 14px;
-}
-
-@media (max-width: 1100px) {
-    .result-panel .result-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
+    grid-template-columns: 2fr 1fr 2fr 1fr 2fr 1fr;
+    grid-auto-rows: calc(20px * var(--font-scale));
+    align-items: center;
+    column-gap: 6px;
+    row-gap: 0;
 }
 
 .result-panel .result-cell {
-    padding: 4px 2px;
-    background: transparent;
-    border-bottom: 0;
-    flex-wrap: wrap;
+    display: contents;
+}
+
+.result-panel .result-cell > span,
+.result-panel .result-cell > strong {
+    min-width: 0;
+    line-height: calc(20px * var(--font-scale));
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
     font-size: calc(12px * var(--font-scale));
 }
 
-.result-panel .result-cell span,
-.result-panel .result-cell strong {
-    white-space: nowrap;
+.result-panel .result-cell > span {
+    color: var(--muted);
+    text-align: center;
+}
+
+.result-panel .result-cell > strong {
+    color: var(--text);
+    font-weight: 400;
+    text-align: center;
+}
+
+.result-panel .result-cell > strong.tone-red {
+    color: #f0423d;
+}
+
+.result-panel .result-cell > strong.tone-blue {
+    color: #71b9ff;
+}
+
+.result-panel .result-cell > strong.tone-yellow {
+    color: #ffd172;
+}
+
+/* 综合输出与防御属性的前四项在 APP 中占整行的一半 */
+.result-panel .group-division .result-cell:nth-child(-n+4),
+.result-panel .group-defensive .result-cell:nth-child(-n+4) {
+    display: flex;
+    align-items: baseline;
+    justify-content: flex-start;
+    gap: 0;
+    padding: 0;
+    border-bottom: 0;
+}
+
+.result-panel .group-division .result-cell:nth-child(-n+4) > span,
+.result-panel .group-defensive .result-cell:nth-child(-n+4) > span {
+    flex: 2 1 0;
+    text-align: center;
+}
+
+.result-panel .group-division .result-cell:nth-child(-n+4) > strong,
+.result-panel .group-defensive .result-cell:nth-child(-n+4) > strong {
+    flex: 1 1 0;
+    text-align: center;
+    padding-left: 0;
+}
+
+.result-panel .group-division .result-cell:nth-child(1),
+.result-panel .group-defensive .result-cell:nth-child(1) {
+    grid-column: 1 / span 3;
+    grid-row: 1;
+}
+
+.result-panel .group-division .result-cell:nth-child(2),
+.result-panel .group-defensive .result-cell:nth-child(2) {
+    grid-column: 1 / span 3;
+    grid-row: 2;
+}
+
+.result-panel .group-division .result-cell:nth-child(3),
+.result-panel .group-defensive .result-cell:nth-child(3) {
+    grid-column: 4 / span 3;
+    grid-row: 1;
+}
+
+.result-panel .group-division .result-cell:nth-child(4),
+.result-panel .group-defensive .result-cell:nth-child(4) {
+    grid-column: 4 / span 3;
+    grid-row: 2;
+}
+
+.result-panel .result-table {
+    table-layout: fixed;
 }
 
 .result-panel .result-table th,
 .result-panel .result-table td {
-    padding: 4px 5px;
-    font-size: calc(11.5px * var(--font-scale));
+    padding: 0 5px;
+    border-bottom: 0;
+    text-align: center;
+    line-height: calc(20px * var(--font-scale));
+    font-size: calc(12px * var(--font-scale));
 }
 
 .result-panel .result-table thead th {
+    color: var(--muted);
+    font-weight: 400;
     white-space: normal;
     line-height: 1.3;
 }
 
-.slot-column {
-    gap: 8px;
+.result-panel .result-table tbody th {
+    font-weight: 400;
 }
 
-@media (max-width: 720px) {
-    .build-list {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+@media (max-width: 420px) {
+    .result-panel .result-grid {
+        grid-template-columns: 2fr 1fr 2fr 1fr;
+    }
+
+    .result-panel .group-division .result-cell:nth-child(1),
+    .result-panel .group-defensive .result-cell:nth-child(1) {
+        grid-column: 1 / span 2;
+        grid-row: 1;
+    }
+
+    .result-panel .group-division .result-cell:nth-child(2),
+    .result-panel .group-defensive .result-cell:nth-child(2) {
+        grid-column: 1 / span 2;
+        grid-row: 2;
+    }
+
+    .result-panel .group-division .result-cell:nth-child(3),
+    .result-panel .group-defensive .result-cell:nth-child(3) {
+        grid-column: 3 / span 2;
+        grid-row: 1;
+    }
+
+    .result-panel .group-division .result-cell:nth-child(4),
+    .result-panel .group-defensive .result-cell:nth-child(4) {
+        grid-column: 3 / span 2;
+        grid-row: 2;
     }
 }
 
-/* 自动计算开关与 1/2/3 同行 */
-.auto-calc-toggle {
-    margin-left: 4px;
-    white-space: nowrap;
+.slot-column {
+    gap: 4px;
 }
 
 /* 专长/改装栏限定在武器列宽度内 */
 .slot-column .build-toolbar {
-    gap: 8px 14px;
-    padding: 8px 10px;
+    gap: 4px 4px;
+    padding: 4px 4px;
 }
 
 @media (max-width: 720px) {
@@ -2693,14 +2873,13 @@ select option {
         flex: 0 1 auto;
         min-width: 0;
         overflow: hidden;
-        text-overflow: ellipsis;
+        text-overflow: clip;
         white-space: nowrap;
         font-size: calc(18px * var(--font-scale));
         letter-spacing: 1px;
     }
 
     .build-intro .weapon-switch,
-    .build-intro .auto-calc-toggle,
     .build-intro .shortcut-help-btn {
         flex: none;
     }
@@ -2737,26 +2916,7 @@ select option {
     padding: 0 2px;
 }
 
-@media (max-width: 1100px) {
-    .app-bar {
-        flex-wrap: wrap;
-        row-gap: 8px;
-    }
-
-    .app-nav {
-        width: 100%;
-        flex-wrap: wrap;
-        overflow: visible;
-        min-width: 0;
-    }
-
-    .app-nav a {
-        flex: none;
-        white-space: nowrap;
-    }
-}
-
-@media (min-width: 901px) and (max-width: 1100px) {
+@media (min-width: 792px) and (max-width: 1100px) {
     .side-column {
         top: 112px;
         max-height: calc(100vh - 128px);
@@ -2766,12 +2926,7 @@ select option {
 @media (max-width: 720px) {
     .app-nav {
         flex-wrap: nowrap;
-        overflow-x: auto;
         scrollbar-width: none;
-    }
-
-    .app-nav::-webkit-scrollbar {
-        display: none;
     }
 }
 
@@ -3139,15 +3294,15 @@ select option {
 
 .card-sheet {
     display: grid;
-    grid-template-columns: 68px minmax(0, 1fr);
+    /* 图标/名称列固定占 45%，词条列占剩余宽度 */
+    grid-template-columns: 45% minmax(0, 1fr);
     column-gap: 10px;
-    row-gap: 5px;
+    row-gap: 2px;
     align-items: center;
     min-width: 0;
 }
 
 .card-sheet-weapon {
-    grid-template-columns: 96px minmax(0, 1fr);
     grid-template-areas:
         "name attr1"
         "figure attr2"
@@ -3156,7 +3311,6 @@ select option {
 }
 
 .card-sheet-gear {
-    grid-template-columns: 112px minmax(0, 1fr);
     grid-template-areas:
         "name attr1"
         "figure attr2"
@@ -3185,7 +3339,7 @@ select option {
     background: transparent;
     border: 0;
     font-family: inherit;
-    font-size: calc(14px * var(--font-scale));
+    font-size: calc(12px * var(--font-scale));
     letter-spacing: 0.5px;
     text-align: center;
     cursor: pointer;
@@ -3194,16 +3348,31 @@ select option {
 .card-name span {
     min-width: 0;
     overflow: hidden;
-    text-overflow: ellipsis;
+    text-overflow: clip;
     white-space: nowrap;
 }
 
-.card-name:hover span {
-    filter: brightness(1.2);
+/* 装备名称前的部位图标，位于名称列左上角 */
+.card-name-gear {
+    justify-content: flex-start;
+    gap: 2px;
+}
+
+.card-name-gear span {
+    flex: 1 1 auto;
+    text-align: center;
+}
+
+.gear-slot-icon {
+    width: 16px;
+    height: 16px;
+    flex: none;
+    object-fit: contain;
 }
 
 .card-figure {
     grid-area: figure;
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -3213,41 +3382,36 @@ select option {
     background: transparent;
     border: 0;
     cursor: pointer;
+    overflow: hidden;
 }
 
+/* 图片绝对定位，不参与行高计算：卡片高度只由 4 行词条决定 */
 .card-figure img {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    max-height: 46px;
+    height: 100%;
     object-fit: contain;
-    transition: filter 0.15s ease;
-}
-
-.card-figure:hover img {
-    filter: brightness(1.15);
 }
 
 /* 装备图片半透明，武器图片保持不透明 */
 .item-card-gear .card-figure img {
     opacity: 0.4;
-    max-height: 58px;
 }
 
-.gear-figure {
-    grid-area: figure;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    gap: 4px;
+/* 装备图片固定占据第 2~3 行；原型增强位于第 3 行、图片之上 */
+.gear-augment {
+    grid-row: 3;
+    grid-column: 1;
+    z-index: 1;
+    position: relative;
+    align-self: end;
     min-width: 0;
-}
-
-.gear-figure .card-figure {
-    flex: 1 1 auto;
 }
 
 /* 首行/末行贴近卡片上下边缘 */
 .item-card {
-    padding: 4px 10px;
+    padding: 4px;
 }
 
 .item-card .item-rows {
@@ -3256,28 +3420,30 @@ select option {
 
 @media (max-width: 720px) {
     .card-sheet {
-        grid-template-columns: 56px minmax(0, 1fr);
-        column-gap: 8px;
+        column-gap: 2px;
+        row-gap: 1px;
     }
 
-    .card-sheet-weapon {
-        grid-template-columns: 78px minmax(0, 1fr);
+    .weapon-grid .item-row,
+    .gear-grid .item-row {
+        gap: 1px;
+        height: 18px;
     }
 
-    .card-sheet-gear {
-        grid-template-columns: 80px minmax(0, 1fr);
+    .weapon-grid .item-row .row-select,
+    .gear-grid .item-row .row-select,
+    .weapon-grid .item-row .row-value-btn,
+    .gear-grid .item-row .row-value-btn {
+        font-size: calc(11px * var(--font-scale));
     }
 
     .card-name {
-        font-size: calc(12px * var(--font-scale));
+        font-size: calc(11px * var(--font-scale));
     }
 
-    .card-figure img {
-        max-height: 36px;
-    }
-
-    .item-card-gear .card-figure img {
-        max-height: 46px;
+    .gear-slot-icon {
+        width: 14px;
+        height: 14px;
     }
 }
 
@@ -3305,7 +3471,7 @@ select option {
 }
 
 .row-value-btn:hover {
-    filter: brightness(1.25);
+    filter: none;
 }
 
 .row-value-btn .row-unit {
@@ -3398,4 +3564,396 @@ select option {
     border-color: var(--accent);
     color: #111;
 }
+
+/* ===== 更多参数：按 APP 分组与两列字段排版 ===== */
+.param-actions {
+    display: grid;
+    grid-template-columns: 3fr 2fr 2fr;
+    gap: 6px;
+    margin-top: 0;
+}
+
+.param-actions button {
+    margin: 0;
+    width: 100%;
+}
+
+/* 参数分组标题：可点击弹出说明（对齐 App 的 TipButton / CenterLine）。
+   标题用不透明底色盖住分组框上边线，形成"文字压在框线上"的效果。 */
+.param-caption {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    width: fit-content;
+    /* 右侧留出 8px 空隙让横线接上；左侧缩进 8px，保住分组框左上角的拐角 */
+    margin: 12px 0 0 8px;
+    padding: 0 8px 0 0;
+    background: var(--param-bg, #141414);
+    border: 0;
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    line-height: calc(14px * var(--font-scale));
+    color: var(--text);
+    font-size: calc(12px * var(--font-scale));
+}
+
+.param-caption:hover {
+    color: var(--accent);
+}
+
+.param-caption:focus-visible {
+    outline: 1px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.param-group {
+    position: relative;
+    border: 1px solid #4a4a4a;
+    /* 上移半行，让分组框的上边线正好落在标题文字的垂直中心，由标题遮住文字下方那一段 */
+    margin-top: calc(-7px * var(--font-scale));
+    padding: 6px 8px;
+    background: transparent;
+}
+
+.param-checks {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px 8px;
+}
+
+.param-pairs {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    column-gap: 12px;
+    align-items: center;
+}
+
+.param-item {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    align-items: center;
+    gap: 4px;
+    grid-column: span 2;
+    min-width: 0;
+    min-height: calc(20px * var(--font-scale));
+    font-size: calc(12px * var(--font-scale));
+}
+
+.param-item > span {
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: clip;
+}
+
+.param-item > select,
+.param-item > input,
+.param-item > strong {
+    min-width: 0;
+    width: 100%;
+    color: var(--text);
+    font-size: inherit;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    text-align: left;
+    white-space: nowrap;
+}
+
+.param-item > input {
+    border: 0;
+    background: transparent;
+    padding: 0;
+}
+
+/* 「装甲目标设置」固定四行：难度|队伍人数、目标类型|目标兵种，
+   第三行「生命值」、第四行「装甲|总和」。
+   渲染「恶化」时落在生命值右侧（生命值|恶化、装甲|总和）；
+   没渲染时该位置留空，保证装甲/总和始终对齐在最后一行。 */
+.param-pairs .param-item.enemy-health {
+    grid-column: 1 / span 2;
+    grid-row: 3;
+}
+
+.param-pairs .param-item.enemy-escalation {
+    grid-column: 3 / span 2;
+    grid-row: 3;
+}
+
+.param-pairs .param-item.enemy-armor {
+    grid-column: 1 / span 2;
+    grid-row: 4;
+}
+
+.param-pairs .param-item.enemy-total {
+    grid-column: 3 / span 2;
+    grid-row: 4;
+}
+
+@media (max-width: 520px) {
+    .param-checks,
+    .param-pairs {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .param-item {
+        grid-column: span 1;
+    }
+
+    .param-pairs .param-item.enemy-health,
+    .param-pairs .param-item.enemy-escalation,
+    .param-pairs .param-item.enemy-armor,
+    .param-pairs .param-item.enemy-total {
+        grid-column: span 1;
+        grid-row: auto;
+    }
+}
+
+/* ===== 我的配装 / 内置配装：按 APP 截图排版 ===== */
+.build-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+}
+
+.build-actions button {
+    margin: 0;
+    width: 100%;
+}
+
+.build-transfer {
+    margin-top: 8px;
+}
+
+.build-list {
+    gap: 8px;
+}
+
+.build-item {
+    height: 38px;
+    background: transparent;
+    border-width: 1px;
+    border-left-width: 1px;
+}
+
+.quick-caption {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    line-height: calc(14px * var(--font-scale));
+    font-size: calc(12px * var(--font-scale));
+    color: var(--text);
+}
+
+.quick-caption::after {
+    content: "";
+    flex: 1;
+    border-top: 1px solid #4a4a4a;
+}
+
+.quick-panel .quick-grid.quick-actions {
+    position: relative;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    border: 1px solid #4a4a4a;
+    border-top: 0;
+    padding: 6px 8px;
+}
+
+/* 与 .param-group 一致，补半行左右边框接上标题横线 */
+.quick-panel .quick-grid.quick-actions::before {
+    content: "";
+    position: absolute;
+    top: calc(-7px * var(--font-scale));
+    height: calc(7px * var(--font-scale));
+    left: -1px;
+    right: -1px;
+    border: 1px solid #4a4a4a;
+    border-bottom: 0;
+}
+
+.quick-action {
+    position: relative;
+    display: flex;
+    align-items: center;
+    min-width: 0;
+    min-height: calc(24px * var(--font-scale));
+    padding: 0 4px;
+    background: transparent;
+    border: 0;
+    color: var(--action-color, var(--text));
+    font-family: inherit;
+    font-size: calc(12px * var(--font-scale));
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.quick-action:hover {
+    filter: brightness(1.2);
+}
+
+.quick-action select {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+/* ===== 保存配装弹窗：对齐 APP 截图 ===== */
+.save-dialog-body {
+    gap: 14px;
+    padding: 18px 16px 12px;
+}
+
+.save-field {
+    display: grid;
+    grid-template-columns: 84px minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+    color: var(--text);
+    font-size: calc(12px * var(--font-scale));
+}
+
+.save-field > span:first-child {
+    white-space: nowrap;
+}
+
+.save-color-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.save-color-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+.save-color-preview {
+    flex: none;
+    width: 22px;
+    height: 22px;
+    border: 1px solid #555;
+}
+
+.save-color-options {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px 8px;
+    margin-top: 2px;
+}
+
+.save-color-option {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--option-color);
+    font-size: calc(12px * var(--font-scale));
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.save-color-option input {
+    width: 14px;
+    height: 14px;
+    margin: 0;
+    accent-color: var(--option-color);
+}
+
+.save-dialog-actions {
+    display: grid;
+    grid-template-columns: repeat(2, 120px);
+    justify-content: center;
+    gap: 12px;
+    padding: 4px 16px 18px;
+    margin-top: 0;
+}
+
+.save-dialog-actions button {
+    margin: 0;
+    width: 100%;
+}
+
+/* ===== 分享面板：6 个按钮 + 底部两个勾选框 ===== */
+.share-buttons {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-top: 0;
+}
+
+.share-buttons > * {
+    margin: 0;
+    width: 100%;
+    text-align: center;
+}
+
+.share-buttons .input-file {
+    justify-content: center;
+}
+
+.share-checks {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+}
+
+/* ===== 截图选项弹层（参考 App Windows 端） ===== */
+.screenshot-dialog {
+    width: min(360px, 100%);
+}
+
+.screenshot-options {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 14px 16px 16px;
+}
+
+.screenshot-options button {
+    margin: 0;
+    width: 100%;
+}
+
+.build-storage-note {
+    margin-top: 8px;
+    color: var(--muted);
+    font-size: calc(11px * var(--font-scale));
+    line-height: 1.4;
+}
+
+/* ===== 参数说明弹窗（对齐 App 的 TipButton 提示） ===== */
+.tip-dialog {
+    width: min(520px, 100%);
+}
+
+.tip-body {
+    padding: 14px 16px 16px;
+}
+
+/* 资源里的 Tip 文本自带换行，按原样分段显示 */
+.tip-text {
+    max-height: 52vh;
+    overflow-y: auto;
+    color: var(--text);
+    font-size: calc(12px * var(--font-scale));
+    line-height: 1.7;
+    white-space: pre-line;
+}
+
+.tip-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+}
+
 

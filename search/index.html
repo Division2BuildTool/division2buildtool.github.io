@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#0d0d0d" />
+    <meta name="theme-color" content="#111111" />
     <meta name="description" content="非官方《全境封锁2》配装编辑与伤害计算工具" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -37,11 +37,35 @@
 
 <body>
     <div id="app">
-        <svg class="loading-progress">
-            <circle r="40%" cx="50%" cy="50%" />
-            <circle r="40%" cx="50%" cy="50%" />
-        </svg>
-        <div class="loading-progress-text"></div>
+        <div class="loading-screen">
+            <svg class="loading-ring" viewBox="0 0 100 100" aria-hidden="true">
+                <defs>
+                    <mask id="loading-ring-gaps">
+                        <rect x="0" y="0" width="100" height="100" fill="#fff" />
+                        <g stroke="#000" stroke-width="1.8">
+                            <path d="M50 8 V25" />
+                            <path d="M75 50 H92" />
+                            <path d="M50 75 V92" />
+                            <path d="M8 50 H25" />
+                        </g>
+                    </mask>
+                </defs>
+                <circle class="loading-ring-faint" cx="50" cy="50" r="46" />
+                <circle class="loading-ring-ticks loading-ring-ticks-spin" cx="50" cy="50" r="41" />
+                <circle class="loading-ring-line" cx="50" cy="50" r="37" />
+                <g class="loading-ring-decor">
+                    <path d="M50 7 A43 43 0 0 1 69.5 11.5" />
+                    <path d="M93 50 A43 43 0 0 1 88.5 69.5" />
+                    <path d="M50 93 A43 43 0 0 1 30.5 88.5" />
+                    <path d="M7 50 A43 43 0 0 1 11.5 30.5" />
+                </g>
+                <circle class="loading-ring-track" cx="50" cy="50" r="32" mask="url(#loading-ring-gaps)" />
+                <circle class="loading-ring-progress" cx="50" cy="50" r="32" mask="url(#loading-ring-gaps)" />
+                <circle class="loading-ring-line" cx="50" cy="50" r="24" />
+                <circle class="loading-ring-ticks" cx="50" cy="50" r="21" />
+            </svg>
+            <div class="loading-ring-text"></div>
+        </div>
     </div>
 
     <div id="blazor-error-ui">

@@ -183,13 +183,37 @@ window.d2bt = {
         }
     },
 
+    // 预载指定文化的卫星程序集：必须在任何资源字符串首次访问前完成，
+    // 否则 ResourceManager 会回退到中性（中文）资源并永久缓存该结果
+    loadSatelliteAssemblies: async function (cultures) {
+        try {
+            const runtime = await globalThis.getDotnetRuntime(0);
+            await runtime.INTERNAL.loadSatelliteAssemblies(cultures);
+        } catch (e) {
+            console.warn("d2bt.loadSatelliteAssemblies", e);
+        }
+    },
+
+    // 主题色板由 C# Core AppThemes 注入（见 WebThemes），CSS 不再硬编码各主题颜色
+    applyThemeColors: function (themesJson) {
+        try {
+            const themes = JSON.parse(themesJson);
+            const index = d2bt.getSetting("BackgroundColorInt", 1);
+            const theme = themes[index] || themes[1];
+            const style = document.documentElement.style;
+            style.setProperty("--bg", theme.background);
+            style.setProperty("--panel", theme.panel);
+            style.setProperty("--panel-2", theme.panel2);
+            style.setProperty("--border", theme.border);
+        } catch (e) {
+            console.warn("d2bt.applyThemeColors", e);
+        }
+    },
+
     applySettings: function () {
         try {
             const font = String(d2bt.getSetting("FontInt", 0));
             document.documentElement.setAttribute("data-font", font);
-
-            const background = String(d2bt.getSetting("BackgroundColorInt", 1));
-            document.documentElement.setAttribute("data-bg", background);
 
             const twoColumn = d2bt.getSetting("TwoColumnLayout", true);
             document.documentElement.setAttribute("data-layout", String(twoColumn) === "false" ? "single" : "two");
@@ -201,6 +225,204 @@ window.d2bt = {
         } catch (e) {
             console.warn("d2bt.applySettings", e);
         }
+    },
+
+    // 顶部导航 Priority+ 布局：放不下的项自动收进「更多」下拉，始终单行。
+    // 隐藏状态用行内 display 控制：Blazor 切页时会重写 NavLink 的 class，
+    // 用 class 做标记会被抹掉。节点每次实时查询、事件委托到 nav，以适应 DOM 重建。
+    initNav: function () {
+        const nav = document.querySelector(".app-nav");
+        if (!nav) {
+            return;
+        }
+        if (nav._d2btNavCleanup) {
+            nav._d2btNavCleanup();
+        }
+
+        function getMore() {
+            return nav.querySelector(".app-nav-more");
+        }
+
+        function getItems(selector) {
+            return Array.from(nav.querySelectorAll(selector));
+        }
+
+        function setHidden(node, hidden) {
+            if (hidden) {
+                node.style.display = "none";
+            } else {
+                node.style.removeProperty("display");
+            }
+        }
+
+        function close() {
+            const more = getMore();
+            if (!more) {
+                return;
+            }
+            more.classList.remove("open");
+            const moreBtn = more.querySelector(".app-nav-more-btn");
+            if (moreBtn) {
+                moreBtn.setAttribute("aria-expanded", "false");
+            }
+        }
+
+        function onNavClick(e) {
+            const more = getMore();
+            if (!more) {
+                return;
+            }
+            const moreBtn = e.target.closest(".app-nav-more-btn");
+            if (moreBtn && more.contains(moreBtn)) {
+                e.preventDefault();
+                e.stopPropagation();
+                const open = more.classList.toggle("open");
+                moreBtn.setAttribute("aria-expanded", open ? "true" : "false");
+                return;
+            }
+            // 在下拉里选中某一项后立即收起
+            if (e.target.closest(".app-nav-more-item")) {
+                close();
+            }
+        }
+
+        function onDocClick(e) {
+            const more = getMore();
+            if (more && !more.contains(e.target)) {
+                close();
+            }
+        }
+
+        function onKey(e) {
+            if (e.key === "Escape") {
+                close();
+            }
+        }
+
+        // 从视口宽度推导导航可用宽度，而不是读 nav.clientWidth：测量时全部项
+        // 会临时展开，nav 作为 flex item 会被内容撑大，clientWidth 虚高会误判。
+        function availableWidth() {
+            const viewport = document.documentElement.clientWidth || window.innerWidth;
+            const bar = nav.parentElement;
+            if (!bar) {
+                return Math.max(0, viewport);
+            }
+            const barStyle = getComputedStyle(bar);
+            const navStyle = getComputedStyle(nav);
+            const padding = (parseFloat(barStyle.paddingLeft) || 0)
+                + (parseFloat(barStyle.paddingRight) || 0)
+                + (parseFloat(navStyle.paddingLeft) || 0)
+                + (parseFloat(navStyle.paddingRight) || 0);
+            const siblings = Array.from(bar.children).filter(child =>
+                child !== nav && getComputedStyle(child).display !== "none");
+            const gap = parseFloat(barStyle.columnGap) || 0;
+            const occupied = siblings.reduce((sum, child) => {
+                const style = getComputedStyle(child);
+                return sum + child.getBoundingClientRect().width
+                    + (parseFloat(style.marginLeft) || 0)
+                    + (parseFloat(style.marginRight) || 0)
+                    + gap;
+            }, 0);
+            return Math.max(0, Math.floor(viewport - padding - occupied));
+        }
+
+        // 返回在 avail 内能完整放下的项数；reserved 为「更多」按钮预留的宽度。
+        function countVisible(widths, gap, avail, reserved) {
+            let used = 0;
+            let shown = 0;
+            for (let i = 0; i < widths.length; i++) {
+                const itemWidth = widths[i] + (i > 0 ? gap : 0);
+                if (used + itemWidth + reserved > avail) {
+                    break;
+                }
+                used += itemWidth;
+                shown++;
+            }
+            return shown;
+        }
+
+        function layout() {
+            const more = getMore();
+            const moreBtn = more && more.querySelector(".app-nav-more-btn");
+            const items = getItems(":scope > .app-nav-item");
+            if (!items.length || !more || !moreBtn) {
+                return;
+            }
+            // 测量前恢复裁切、展开全部项，并让「更多」按钮恢复占位
+            // （nav-empty 时它不显示、宽度为 0）。
+            nav.classList.remove("nav-ready");
+            more.classList.remove("nav-empty");
+            items.forEach(item => setHidden(item, false));
+            const gap = parseFloat(getComputedStyle(nav).columnGap) || 4;
+            const avail = availableWidth();
+            if (avail <= 0) {
+                nav.classList.add("nav-ready");
+                return;
+            }
+
+            const widths = items.map(item => item.getBoundingClientRect().width);
+            let shown = countVisible(widths, gap, avail, 0);
+            if (shown < items.length) {
+                shown = countVisible(widths, gap, avail, moreBtn.offsetWidth + gap);
+            }
+
+            items.forEach((item, i) => setHidden(item, i >= shown));
+            // 下拉里只保留被收起的项，避免与导航栏重复
+            getItems(".app-nav-more-list .app-nav-more-item")
+                .forEach((item, i) => setHidden(item, i < shown));
+            more.classList.toggle("nav-empty", shown >= items.length);
+            if (shown >= items.length) {
+                close();
+            }
+            // 分配完成后恢复，让「更多」下拉不被裁切
+            nav.classList.add("nav-ready");
+        }
+
+        nav.addEventListener("click", onNavClick);
+        document.addEventListener("click", onDocClick);
+        document.addEventListener("keydown", onKey);
+
+        layout();
+        const resizeObserver = new ResizeObserver(layout);
+        resizeObserver.observe(nav);
+        // Blazor 切页会重写 NavLink 的 class 或重建节点，需重新分配。
+        const navMutationObserver = new MutationObserver(mutations => {
+            const affected = mutations.some(m => {
+                if (m.type === "childList") {
+                    return true;
+                }
+                const node = m.target;
+                return node.classList
+                    && (node.classList.contains("app-nav-item")
+                        || node.classList.contains("app-nav-more-item"));
+            });
+            if (affected) {
+                layout();
+            }
+        });
+        navMutationObserver.observe(nav, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ["class"]
+        });
+        // 字体/字号/主题变化后项宽会变，需要重新分配
+        const rootMutationObserver = new MutationObserver(layout);
+        rootMutationObserver.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ["data-font", "data-layout", "style"]
+        });
+        window.addEventListener("resize", layout);
+
+        nav._d2btNavCleanup = function () {
+            resizeObserver.disconnect();
+            navMutationObserver.disconnect();
+            rootMutationObserver.disconnect();
+            window.removeEventListener("resize", layout);
+            document.removeEventListener("click", onDocClick);
+            document.removeEventListener("keydown", onKey);
+            nav.removeEventListener("click", onNavClick);
+        };
     },
 
     // 按需加载第三方脚本，避免首屏加载体积
@@ -231,24 +453,59 @@ window.d2bt = {
             if (!element || typeof htmlToImage === "undefined") {
                 return "";
             }
-            const background = (getComputedStyle(document.documentElement).getPropertyValue("--bg") || "#0d0d0d").trim();
+            // 用页面实际背景色（body 的 background），而不是读 --bg 变量：
+            // html-to-image 克隆 DOM 到 SVG 时会丢失 :root 上的 CSS 变量定义，
+            // 导致 var(--panel)/var(--bg) 等背景在导出图里解析失败、变成非黑色。
+            const rootStyle = getComputedStyle(document.documentElement);
+            const bodyStyle = getComputedStyle(document.body);
+            const background = (bodyStyle.backgroundColor && bodyStyle.backgroundColor !== "rgba(0, 0, 0, 0)")
+                ? bodyStyle.backgroundColor
+                : (rootStyle.getPropertyValue("--bg") || "#111111").trim();
             const hides = hideSelectors || [];
-            const dataUrl = await htmlToImage.toPng(element, {
-                backgroundColor: background,
-                pixelRatio: Math.min(2, window.devicePixelRatio || 1),
-                cacheBust: true,
-                width: element.scrollWidth,
-                height: element.scrollHeight,
-                filter: function (node) {
-                    if (!node || typeof node.matches !== "function") {
-                        return true;
-                    }
-                    return !hides.some(function (hide) {
-                        return node.matches(hide);
-                    });
+            // 截图前先隐藏指定元素（与 App 端 IsVisible=false 一致），比 filter 更可靠，
+            // 同时让 element 的尺寸收缩，避免留下空白。
+            const hidden = [];
+            hides.forEach(function (hide) {
+                element.querySelectorAll(hide).forEach(function (node) {
+                    hidden.push({ node: node, display: node.style.display });
+                    node.style.display = "none";
+                });
+            });
+            // 把主题 CSS 变量内联到截图元素，确保克隆后的子树仍能解析 var(--panel) 等。
+            const varNames = ["--bg", "--panel", "--panel-2", "--border", "--text", "--muted",
+                "--accent", "--gold", "--font-ui", "--font-scale"];
+            const prevVars = {};
+            varNames.forEach(function (name) {
+                const value = rootStyle.getPropertyValue(name);
+                if (value) {
+                    prevVars[name] = element.style.getPropertyValue(name);
+                    element.style.setProperty(name, value.trim());
                 }
             });
-            return dataUrl || "";
+            const prevBg = element.style.backgroundColor;
+            element.style.backgroundColor = background;
+            try {
+                const dataUrl = await htmlToImage.toPng(element, {
+                    backgroundColor: background,
+                    pixelRatio: Math.min(2, window.devicePixelRatio || 1),
+                    cacheBust: true,
+                    width: element.scrollWidth,
+                    height: element.scrollHeight
+                });
+                return dataUrl || "";
+            } finally {
+                element.style.backgroundColor = prevBg;
+                Object.keys(prevVars).forEach(function (name) {
+                    if (prevVars[name]) {
+                        element.style.setProperty(name, prevVars[name]);
+                    } else {
+                        element.style.removeProperty(name);
+                    }
+                });
+                hidden.forEach(function (item) {
+                    item.node.style.display = item.display;
+                });
+            }
         } catch (e) {
             console.warn("d2bt.captureBuildImage", e);
             return "";

@@ -1,5 +1,5 @@
 // 网页版离线支持：预缓存应用外壳，离线时回退到缓存的 index.html
-const CACHE_VERSION = "v53";
+const CACHE_VERSION = "v55";
 const SHELL_CACHE = `d2bt-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `d2bt-assets-${CACHE_VERSION}`;
 const SHELL_PREFIX = "d2bt-";
@@ -11,6 +11,7 @@ const SHELL_FILES = [
     "",
     "index.html",
     "readme.html",
+    "introduction.html",
     "css/app.css",
     "js/platform.js",
     "manifest.webmanifest",
@@ -23,9 +24,11 @@ const SHELL_FILES = [
 ];
 
 // 这些文件用网络优先，离线时回退缓存，避免发布后继续使用旧启动文件
+// platform.js 含启动关键函数（卫星程序集预载等），同样必须网络优先
 const NETWORK_FIRST_FILES = new Set([
     scopeUrl("_framework/blazor.webassembly.js"),
-    scopeUrl("_framework/blazor.boot.json")
+    scopeUrl("_framework/blazor.boot.json"),
+    scopeUrl("js/platform.js")
 ]);
 
 const STATIC_EXTENSIONS = /\.(css|js|png|jpe?g|gif|svg|webp|ico|ttf|otf|woff2?)$/i;

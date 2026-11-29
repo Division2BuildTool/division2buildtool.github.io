@@ -33,21 +33,6 @@
 - **图片导出**：可保存配装图片、保存含计算数据的图片，或复制配装图片。
 - **文件导入导出**：可把配装导出为文件，或从文件导入。
 
-## 网页版快捷键
-
-配装页支持以下快捷键，点击页面上的 `?` 也可以查看：
-
-| 按键 | 功能 |
-| --- | --- |
-| `1` / `2` / `3` | 打开武器选择 |
-| `Shift` + `1` / `2` / `3` | 显示或隐藏对应武器 |
-| `Q` `W` `A` `S` `Z` `X` | 选择六件装备 |
-| `Alt` + `1` ~ `3` | 计算对应武器 |
-| `F1` ~ `F4` | 切换结果面板 |
-| `Ctrl` + `S` | 保存配装 |
-| `?` | 打开快捷键说明 |
-| `Esc` | 关闭弹层 |
-
 ## 客户端系统要求
 
 | 系统 | 最低版本要求 | 推荐版本要求（部分功能需求） |
@@ -70,30 +55,5 @@
 - 网页版切换语言后需要刷新页面，界面文本才会全部更新。
 - 网页版首次联网加载后，已缓存的页面可以离线打开。
 - 玩家数据查询、应用更新检查和安装包下载仅客户端提供。
-
-## 数据参考和图片素材来源
-
-- [Hunter - The TD2, AFOP, XDefiant Asset Extractor](https://dtzxporter.com/tools/hunter)
-- [The Division 2: Weekly Vendor Reset - Ruben Alamina](https://rubenalamina.mx/the-division-weekly-vendor-reset/)
-- [The Division 2 Stats](https://tracker.gg/division-2)
-- [Ubisoft Help](https://www.ubisoft.com/zh-cn/help/game/the-division-2)
-- [全境封锁2 TU17敌怪【血量统计】](https://www.bilibili.com/video/BV1C84y1P7Cr)
-- [TU19猎头者伤害公式](https://tieba.baidu.com/p/8809994501)
-- [Division 2 Build Making Tool](https://drive.google.com/drive/folders/1Y2To9xV33vXuI6QSQhVG6zT6vE-hh2Hv)
-- [Division 2 Gear Attribute Sheet](https://docs.google.com/spreadsheets/d/e/2PACX-1vTJEX5DerCvOj3a_m36TRy1gPBAUvrduOIdmXI9j1Y0MpQk1wIXaZ9KOcPa7HzXzp_N5qGmjDj6yEfL/pubhtml)
-- [Division 2 Gear Spreadsheet](https://docs.google.com/spreadsheets/d/1nrPBmOrtpkEW1j5fbcRT7L-AXgsGOqMqxXoVtopsiGM)
-
-## 感谢以下开源项目
-
-- [.NET MAUI - MIT License](https://github.com/dotnet/maui)
-- [ASP.NET Core Blazor - MIT License](https://github.com/dotnet/aspnetcore)
-- [CommunityToolkit.Maui - MIT License](https://github.com/CommunityToolkit/Maui)
-- [CommunityToolkit.Mvvm - MIT License](https://github.com/CommunityToolkit/dotnet)
-- [SkiaSharp - MIT License](https://github.com/mono/SkiaSharp)
-- [LocalizationResourceManager.Maui - MIT License](https://github.com/SirJohnK/LocalizationResourceManager.Maui)
-- [Mopups - BSD-3-Clause License](https://github.com/LuckyDucko/Mopups)
-- [Newtonsoft.Json - MIT License](https://github.com/JamesNK/Newtonsoft.Json)
-- [ZXing.Net - Apache License](https://github.com/micjahn/ZXing.Net/)
-- [QRCoder - MIT License](https://github.com/Shane32/QRCoder)
 
 > 本软件为个人开发作品，仅供学习交流使用。游戏数据和素材版权归 Ubisoft 所有。
