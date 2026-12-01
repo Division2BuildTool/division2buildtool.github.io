@@ -405,13 +405,12 @@ a {
 
 /* ===== 首屏加载：橙色 HUD 圆环 ===== */
 .loading-screen {
-    position: relative;
+    /* 直接铺满视口并双向居中，避免 vh/dvh 在手机地址栏下计算偏移 */
+    position: fixed;
+    inset: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 100%;
-    height: 100vh;
-    height: 100dvh;
     background: #0d0d0f;
 }
 
@@ -426,11 +425,13 @@ a {
     fill: none;
 }
 
-/* 最外圈断续细环 */
+/* 最外圈断续细环：比刻度环（24s）更慢地旋转 */
 .loading-ring-faint {
     stroke: #26262a;
     stroke-width: 0.4;
     stroke-dasharray: 26 8 4 8;
+    transform-origin: 50% 50%;
+    animation: loading-ring-spin 60s linear infinite;
 }
 
 /* 刻度环：用虚线模拟刻度 */
@@ -455,7 +456,13 @@ a {
     stroke-width: 0.4;
 }
 
-/* 环外四处橙色装饰短弧 */
+/* 环外四处橙色断续短弧：40 秒一圈（介于刻度环 24s 与灰色外环 60s 之间） */
+.loading-ring-decor {
+    transform-box: view-box;
+    transform-origin: 50% 50%;
+    animation: loading-ring-spin 40s linear infinite;
+}
+
 .loading-ring-decor path {
     stroke: var(--accent);
     stroke-width: 0.7;
@@ -912,11 +919,18 @@ html[data-layout="single"] .side-column {
     font-size: calc(12.5px * var(--font-scale));
 }
 
+/* 天赋结果栏对应 APP 的水平 ScrollView：内容按最宽一行撑开，超宽时可横向滑动 */
+.result-group.talent-result {
+    overflow-x: auto;
+}
+
 .talent-line {
     display: flex;
     align-items: center;
     gap: 4px;
-    padding: 4px 0;
+    width: max-content;
+    min-width: 100%;
+    padding: 2px 0;
     font-size: calc(12px * var(--font-scale));
 }
 
@@ -928,13 +942,12 @@ html[data-layout="single"] .side-column {
 
 .talent-name {
     flex: none;
-    color: var(--gold);
+    color: var(--text);
 }
 
 .talent-bonus {
+    flex: none;
     color: var(--muted);
-    overflow: hidden;
-    text-overflow: clip;
     white-space: nowrap;
 }
 
@@ -2480,22 +2493,169 @@ button.row-icon-button {
 }
 
 /* ===== 支持作者 ===== */
+.sponsor-page {
+    max-width: 920px;
+    margin: 0 auto;
+}
+
+.sponsor-intro {
+    align-items: flex-start;
+    padding: 2px 2px 0;
+}
+
+.sponsor-intro h1 {
+    color: var(--accent);
+    text-shadow: 0 0 18px rgba(255, 109, 16, 0.25);
+}
+
+.sponsor-intro p {
+    max-width: 720px;
+    line-height: 1.65;
+}
+
+.sponsor-panel {
+    padding: 16px;
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.18);
+}
+
 .sponsor-qr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.sponsor-pay-card {
+    --pay-color: #07c160;
+    --pay-glow: rgba(7, 193, 96, 0.26);
     display: flex;
-    gap: 10px;
+    align-items: center;
+    gap: 12px;
+    min-height: 84px;
+    padding: 14px 16px;
+    background: linear-gradient(120deg, rgba(7, 193, 96, 0.12), rgba(0, 0, 0, 0.2));
+    border: 1px solid rgba(7, 193, 96, 0.4);
+    border-left: 4px solid var(--pay-color);
+    color: var(--text);
+    font-family: inherit;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
-.sponsor-qr .action {
-    flex: 1;
-    color: #ffffff;
+.sponsor-pay-card.sponsor-alipay {
+    --pay-color: #1677ff;
+    --pay-glow: rgba(22, 119, 255, 0.26);
+    background: linear-gradient(120deg, rgba(22, 119, 255, 0.12), rgba(0, 0, 0, 0.2));
+    border-color: rgba(22, 119, 255, 0.4);
+    border-left-color: var(--pay-color);
 }
 
-.sponsor-wechat {
-    background: #07c160;
+.sponsor-pay-card:hover,
+.sponsor-pay-card:focus-visible {
+    transform: translateY(-2px);
+    border-color: var(--pay-color);
+    box-shadow: 0 10px 24px var(--pay-glow), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    outline: none;
 }
 
-.sponsor-alipay {
-    background: #1578ff;
+.sponsor-pay-copy {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+.sponsor-pay-copy strong {
+    font-size: calc(14px * var(--font-scale));
+    letter-spacing: 1px;
+    font-weight: 500;
+}
+
+.sponsor-pay-copy small {
+    color: var(--muted);
+    font-size: calc(10px * var(--font-scale));
+    letter-spacing: 2px;
+}
+
+.sponsor-pay-cta {
+    margin-left: auto;
+    color: var(--pay-color);
+    font-size: calc(18px * var(--font-scale));
+    transition: transform 0.16s ease;
+}
+
+.sponsor-pay-card:hover .sponsor-pay-cta,
+.sponsor-pay-card:focus-visible .sponsor-pay-cta {
+    transform: translateX(3px);
+}
+
+.sponsor-panel-tip {
+    margin: 12px 0 0;
+    color: var(--muted);
+    font-size: calc(11px * var(--font-scale));
+}
+
+.sponsor-table-wrap {
+    overflow-x: auto;
+}
+
+.sponsor-table {
+    width: 100%;
+    min-width: 440px;
+    border-collapse: collapse;
+    font-size: calc(12px * var(--font-scale));
+}
+
+.sponsor-table th,
+.sponsor-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.sponsor-table th {
+    background: rgba(255, 255, 255, 0.03);
+    border-bottom-color: var(--border);
+    color: var(--muted);
+    font-weight: normal;
+    letter-spacing: 1px;
+    text-align: left;
+}
+
+.sponsor-table th:not(:first-child),
+.sponsor-table td:not(:first-child) {
+    text-align: right;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+
+.sponsor-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.sponsor-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.sponsor-table .sponsor-note {
+    color: var(--text);
+}
+
+.sponsor-table .sponsor-value {
+    color: var(--gold);
+}
+
+.sponsor-table .sponsor-date {
+    color: var(--muted);
+}
+
+.sponsor-empty {
+    padding: 28px 10px;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    font-size: calc(12px * var(--font-scale));
+    text-align: center;
 }
 
 .sponsor-img {
@@ -2524,30 +2684,23 @@ button.row-icon-button {
     text-align: center;
 }
 
-.sponsor-list {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    font-size: calc(12px * var(--font-scale));
-}
-
-.sponsor-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 80px 100px;
-    gap: 8px;
-    padding: 4px 0;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.sponsor-row span:nth-child(2),
-.sponsor-row span:nth-child(3) {
-    text-align: right;
-    color: var(--muted);
-}
-
 @media (max-width: 720px) {
-    .sponsor-row {
-        grid-template-columns: minmax(0, 1fr) 64px 80px;
+    .sponsor-qr {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .sponsor-pay-card {
+        min-height: 72px;
+    }
+
+    .sponsor-table {
+        min-width: 0;
+        font-size: calc(11px * var(--font-scale));
+    }
+
+    .sponsor-table th,
+    .sponsor-table td {
+        padding: 8px 6px;
     }
 }
 
@@ -2671,6 +2824,17 @@ select option {
     padding: 1px 4px;
 }
 
+/* 数据面板内所有文字在任何屏宽下都不换行 */
+.result-panel .result-note,
+.result-panel .talent-name,
+.result-panel .talent-bonus,
+.result-panel .result-cell > span,
+.result-panel .result-cell > strong,
+.result-panel .result-table th,
+.result-panel .result-table td {
+    white-space: nowrap;
+}
+
 .result-group {
     padding: 0px 4px;
     background: rgba(0, 0, 0, 0.18);
@@ -2701,12 +2865,14 @@ select option {
     border-color: rgba(255, 209, 114, 0.75);
 }
 
-/* 数据面板对齐 APP：每项由「宽标签 + 窄数值」组成，每行三组 */
+/* 数据面板对齐 APP：每项由「宽标签 + 窄数值」组成，每行三组。
+   36 列是「下面行 3 组 × 每组 12 列」与「前两行 4 文本等分」的公倍数：
+   下面行每组标签 8 列 + 数值 4 列（2:1），前两行半行 18 列、内部四等分。 */
 .result-panel .result-grid {
-    grid-template-columns: 2fr 1fr 2fr 1fr 2fr 1fr;
+    grid-template-columns: repeat(36, minmax(0, 1fr));
     grid-auto-rows: calc(20px * var(--font-scale));
     align-items: center;
-    column-gap: 6px;
+    column-gap: 0;
     row-gap: 0;
 }
 
@@ -2724,11 +2890,15 @@ select option {
 }
 
 .result-panel .result-cell > span {
+    grid-column: span 8;
+    padding-inline: 3px;
     color: var(--muted);
     text-align: center;
 }
 
 .result-panel .result-cell > strong {
+    grid-column: span 4;
+    padding-inline: 3px;
     color: var(--text);
     font-weight: 400;
     text-align: center;
@@ -2750,6 +2920,7 @@ select option {
 .result-panel .group-division .result-cell:nth-child(-n+4),
 .result-panel .group-defensive .result-cell:nth-child(-n+4) {
     display: flex;
+    grid-column: span 18;
     align-items: baseline;
     justify-content: flex-start;
     gap: 0;
@@ -2758,39 +2929,35 @@ select option {
 }
 
 .result-panel .group-division .result-cell:nth-child(-n+4) > span,
-.result-panel .group-defensive .result-cell:nth-child(-n+4) > span {
-    flex: 2 1 0;
-    text-align: center;
-}
-
+.result-panel .group-defensive .result-cell:nth-child(-n+4) > span,
 .result-panel .group-division .result-cell:nth-child(-n+4) > strong,
 .result-panel .group-defensive .result-cell:nth-child(-n+4) > strong {
     flex: 1 1 0;
     text-align: center;
-    padding-left: 0;
+    padding-inline: 3px;
 }
 
 .result-panel .group-division .result-cell:nth-child(1),
 .result-panel .group-defensive .result-cell:nth-child(1) {
-    grid-column: 1 / span 3;
+    grid-column: 1 / span 18;
     grid-row: 1;
 }
 
 .result-panel .group-division .result-cell:nth-child(2),
 .result-panel .group-defensive .result-cell:nth-child(2) {
-    grid-column: 1 / span 3;
+    grid-column: 1 / span 18;
     grid-row: 2;
 }
 
 .result-panel .group-division .result-cell:nth-child(3),
 .result-panel .group-defensive .result-cell:nth-child(3) {
-    grid-column: 4 / span 3;
+    grid-column: 19 / span 18;
     grid-row: 1;
 }
 
 .result-panel .group-division .result-cell:nth-child(4),
 .result-panel .group-defensive .result-cell:nth-child(4) {
-    grid-column: 4 / span 3;
+    grid-column: 19 / span 18;
     grid-row: 2;
 }
 
@@ -2810,42 +2977,12 @@ select option {
 .result-panel .result-table thead th {
     color: var(--muted);
     font-weight: 400;
-    white-space: normal;
-    line-height: 1.3;
+    white-space: nowrap;
+    line-height: calc(20px * var(--font-scale));
 }
 
 .result-panel .result-table tbody th {
     font-weight: 400;
-}
-
-@media (max-width: 420px) {
-    .result-panel .result-grid {
-        grid-template-columns: 2fr 1fr 2fr 1fr;
-    }
-
-    .result-panel .group-division .result-cell:nth-child(1),
-    .result-panel .group-defensive .result-cell:nth-child(1) {
-        grid-column: 1 / span 2;
-        grid-row: 1;
-    }
-
-    .result-panel .group-division .result-cell:nth-child(2),
-    .result-panel .group-defensive .result-cell:nth-child(2) {
-        grid-column: 1 / span 2;
-        grid-row: 2;
-    }
-
-    .result-panel .group-division .result-cell:nth-child(3),
-    .result-panel .group-defensive .result-cell:nth-child(3) {
-        grid-column: 3 / span 2;
-        grid-row: 1;
-    }
-
-    .result-panel .group-division .result-cell:nth-child(4),
-    .result-panel .group-defensive .result-cell:nth-child(4) {
-        grid-column: 3 / span 2;
-        grid-row: 2;
-    }
 }
 
 .slot-column {
