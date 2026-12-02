@@ -1,5 +1,5 @@
 // 网页版离线支持：预缓存应用外壳，离线时回退到缓存的 index.html
-const CACHE_VERSION = "v55";
+const CACHE_VERSION = "v56";
 const SHELL_CACHE = `d2bt-shell-${CACHE_VERSION}`;
 const ASSET_CACHE = `d2bt-assets-${CACHE_VERSION}`;
 const SHELL_PREFIX = "d2bt-";
@@ -14,6 +14,7 @@ const SHELL_FILES = [
     "introduction.html",
     "css/app.css",
     "js/platform.js",
+    "decode.js",
     "manifest.webmanifest",
     "favicon-app.png",
     "icon-192.png",

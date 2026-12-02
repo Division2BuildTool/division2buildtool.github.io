@@ -444,8 +444,8 @@ a {
     display: block;
     position: relative;
     z-index: 1;
-    width: min(420px, 84vw, 78vh);
-    height: min(420px, 84vw, 78vh);
+    width: min(300px, 72vw);
+    height: min(300px, 72vw);
 }
 
 .loading-ring circle,
@@ -491,8 +491,8 @@ a {
 .loading-ring-thick {
     stroke: var(--accent);
     stroke-width: 4.6;
-    stroke-dasharray: 114.7 0.9;
-    stroke-dashoffset: 115.15;
+    stroke-dasharray: 115.97 0.9;
+    stroke-dashoffset: 116.42;
 }
 
 /* 内层细线环与刻度环 */

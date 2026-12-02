@@ -56,10 +56,10 @@
                 </defs>
                 <circle class="loading-ring-halo" cx="50" cy="50" r="48.5" />
                 <g mask="url(#loading-ring-gaps)">
-                    <circle class="loading-ring-thin" cx="50" cy="50" r="46" />
+                    <circle class="loading-ring-thin" cx="50" cy="50" r="45.35" />
                     <circle class="loading-ring-progress" cx="50" cy="50" r="44.5" />
                 </g>
-                <circle class="loading-ring-thick" cx="50" cy="50" r="36.5" />
+                <circle class="loading-ring-thick" cx="50" cy="50" r="37.2" />
                 <circle class="loading-ring-line" cx="50" cy="50" r="30" />
                 <circle class="loading-ring-ticks" cx="50" cy="50" r="27" />
                 <g class="loading-ring-dots">
@@ -84,7 +84,30 @@
         <a class="dismiss">×</a>
     </div>
     <script src="js/platform.js"></script>
-    <script src="_framework/blazor.webassembly.js"></script>
+    <!-- GitHub Pages 不提供 Brotli 内容协商，由 decode.js 在浏览器端解压预压缩资源 -->
+    <script src="decode.js"></script>
+    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
+    <script>
+        Blazor.start({
+            loadBootResource: function (type, name, defaultUri, integrity) {
+                // 本地开发没有 .br 文件，交给 Blazor 默认加载逻辑（与 platform.js 的 SW 判断保持一致）
+                var isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname);
+                if (type !== 'dotnetjs' && !isLocalHost) {
+                    return (async function () {
+                        const response = await fetch(defaultUri + '.br', { cache: 'no-cache' });
+                        if (!response.ok) {
+                            throw new Error(response.statusText);
+                        }
+                        const originalResponseBuffer = await response.arrayBuffer();
+                        const originalResponseArray = new Int8Array(originalResponseBuffer);
+                        const decompressedResponseArray = BrotliDecode(originalResponseArray);
+                        const contentType = type === 'dotnetwasm' ? 'application/wasm' : 'application/octet-stream';
+                        return new Response(decompressedResponseArray, { headers: { 'content-type': contentType } });
+                    })();
+                }
+            }
+        });
+    </script>
 </body>
 
 </html>
