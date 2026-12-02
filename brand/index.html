@@ -42,27 +42,37 @@
                 <defs>
                     <mask id="loading-ring-gaps">
                         <rect x="0" y="0" width="100" height="100" fill="#fff" />
-                        <g stroke="#000" stroke-width="1.8">
-                            <path d="M50 8 V25" />
-                            <path d="M75 50 H92" />
-                            <path d="M50 75 V92" />
-                            <path d="M8 50 H25" />
+                        <g stroke="#000" stroke-width="1.4">
+                            <path d="M50 1.5 V8.5" />
+                            <path d="M84.2 15.8 L79.2 20.8" />
+                            <path d="M98.5 50 H91.5" />
+                            <path d="M84.2 84.2 L79.2 79.2" />
+                            <path d="M50 98.5 V91.5" />
+                            <path d="M15.8 84.2 L20.8 79.2" />
+                            <path d="M1.5 50 H8.5" />
+                            <path d="M15.8 15.8 L20.8 20.8" />
                         </g>
                     </mask>
                 </defs>
-                <circle class="loading-ring-faint" cx="50" cy="50" r="46" />
-                <circle class="loading-ring-ticks loading-ring-ticks-spin" cx="50" cy="50" r="41" />
-                <circle class="loading-ring-line" cx="50" cy="50" r="37" />
-                <g class="loading-ring-decor">
-                    <path d="M50 7 A43 43 0 0 1 69.5 11.5" />
-                    <path d="M93 50 A43 43 0 0 1 88.5 69.5" />
-                    <path d="M50 93 A43 43 0 0 1 30.5 88.5" />
-                    <path d="M7 50 A43 43 0 0 1 11.5 30.5" />
+                <circle class="loading-ring-halo" cx="50" cy="50" r="48.5" />
+                <g mask="url(#loading-ring-gaps)">
+                    <circle class="loading-ring-thin" cx="50" cy="50" r="46" />
+                    <circle class="loading-ring-progress" cx="50" cy="50" r="44.5" />
                 </g>
-                <circle class="loading-ring-track" cx="50" cy="50" r="32" mask="url(#loading-ring-gaps)" />
-                <circle class="loading-ring-progress" cx="50" cy="50" r="32" mask="url(#loading-ring-gaps)" />
-                <circle class="loading-ring-line" cx="50" cy="50" r="24" />
-                <circle class="loading-ring-ticks" cx="50" cy="50" r="21" />
+                <circle class="loading-ring-thick" cx="50" cy="50" r="36.5" />
+                <circle class="loading-ring-line" cx="50" cy="50" r="30" />
+                <circle class="loading-ring-ticks" cx="50" cy="50" r="27" />
+                <g class="loading-ring-dots">
+                    <circle cx="50" cy="26" r="0.9" />
+                    <circle cx="66.97" cy="33.03" r="0.9" />
+                    <circle cx="74" cy="50" r="0.9" />
+                    <circle cx="66.97" cy="66.97" r="0.9" />
+                    <circle cx="50" cy="74" r="0.9" />
+                    <circle cx="33.03" cy="66.97" r="0.9" />
+                    <circle cx="26" cy="50" r="0.9" />
+                    <circle cx="33.03" cy="33.03" r="0.9" />
+                </g>
+                <circle class="loading-ring-line" cx="50" cy="50" r="20" />
             </svg>
             <div class="loading-ring-text"></div>
         </div>

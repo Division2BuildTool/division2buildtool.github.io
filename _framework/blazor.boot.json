@@ -1,7 +1,7 @@
 {
   "mainAssemblyName": "Division2BuildTool.Web",
   "resources": {
-    "hash": "sha256-Fplpobh9HeS9/06GdNqDbyHBa5oHM3cgfVtM25VtLg8=",
+    "hash": "sha256-GPVWzOZbt82+ACtqcYWyIUWFcRTnc0Kwx+PmlM19Ix4=",
     "jsModuleNative": {
       "dotnet.native.8.0.34.l8d8ux50rd.js": "sha256-Uc+HxggmSGuU1CkPjbVFhBiqRQ6cUsH1lnQ1keONjkE="
     },
@@ -16,8 +16,8 @@
     },
     "assembly": {
       "CommunityToolkit.Mvvm.wasm": "sha256-VaVp3c0fa3foOOT2u5NvSkgCPvj/BhjxRpwupX1cVuw=",
-      "Division2BuildTool.Core.wasm": "sha256-niPvWEvirpGQoVGJRpL5NojyMB6cb8TZnlR5moBgSlU=",
-      "Division2BuildTool.Web.wasm": "sha256-+5SYCgWukABuLemhHPPwx+2ibl3pP18myhAWRvkj6fE=",
+      "Division2BuildTool.Core.wasm": "sha256-zIE2s8epKFderwMCurbNQwm5NAEVqAyz70ZTdWSaUiw=",
+      "Division2BuildTool.Web.wasm": "sha256-8ujOBrhSv8Z+GU0w6x4G5ACEGiFb9QeoTnOvN0jljwg=",
       "Microsoft.AspNetCore.Components.wasm": "sha256-2flIiWlI6DHPLbovEJHuZq08WU+mjD2uBe6vSSIJGNM=",
       "Microsoft.AspNetCore.Components.Web.wasm": "sha256-XOMbAL8wsj05xrKGTFVIE7y4XQ7i0vjASQdIZD4hytg=",
       "Microsoft.AspNetCore.Components.WebAssembly.wasm": "sha256-EzNlX7MjuEqKWHLlAY1tT0ZQCsnSZriQxtxzg5QVRLY=",
@@ -72,7 +72,7 @@
     },
     "satelliteResources": {
       "en": {
-        "Division2BuildTool.Core.resources.wasm": "sha256-G4K5vOGn3+nLKtj+kAEAUBrwp3gNU+Aeq2JvoJ6rFIk="
+        "Division2BuildTool.Core.resources.wasm": "sha256-7Ioe8m2lniTRXGcuSV4gic56dWb99dyQRVdTV2KGB7M="
       }
     }
   },
