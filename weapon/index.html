@@ -38,6 +38,8 @@
 <body>
     <div id="app">
         <div class="loading-screen">
+            <!-- 加载不出来（wasm 拉不动 / 网络差）时的逃生入口：主页有客户端下载 -->
+            <a class="loading-home-link" href="./">前往主页</a>
             <svg class="loading-ring" viewBox="0 0 100 100" aria-hidden="true">
                 <defs>
                     <mask id="loading-ring-gaps">
@@ -54,35 +56,115 @@
                         </g>
                     </mask>
                 </defs>
-                <circle class="loading-ring-halo" cx="50" cy="50" r="48.5" />
+                <circle class="loading-ring-halo" cx="50" cy="50" r="46.5" />
                 <g mask="url(#loading-ring-gaps)">
-                    <circle class="loading-ring-thin" cx="50" cy="50" r="45.35" />
-                    <circle class="loading-ring-progress" cx="50" cy="50" r="44.5" />
+                    <circle class="loading-ring-thin" cx="50" cy="50" r="43.35" />
+                    <circle class="loading-ring-progress" cx="50" cy="50" r="42.5" />
                 </g>
                 <circle class="loading-ring-thick" cx="50" cy="50" r="37.2" />
-                <circle class="loading-ring-line" cx="50" cy="50" r="30" />
-                <circle class="loading-ring-ticks" cx="50" cy="50" r="27" />
+                <circle class="loading-ring-line loading-ring-line-accent" cx="50" cy="50" r="32" />
+                <circle class="loading-ring-ticks" cx="50" cy="50" r="29" />
                 <g class="loading-ring-dots">
-                    <circle cx="50" cy="26" r="0.9" />
-                    <circle cx="66.97" cy="33.03" r="0.9" />
-                    <circle cx="74" cy="50" r="0.9" />
-                    <circle cx="66.97" cy="66.97" r="0.9" />
-                    <circle cx="50" cy="74" r="0.9" />
-                    <circle cx="33.03" cy="66.97" r="0.9" />
-                    <circle cx="26" cy="50" r="0.9" />
-                    <circle cx="33.03" cy="33.03" r="0.9" />
+                    <circle cx="50" cy="24" r="0.9" />
+                    <circle cx="68.38" cy="31.62" r="0.9" />
+                    <circle cx="76" cy="50" r="0.9" />
+                    <circle cx="68.38" cy="68.38" r="0.9" />
+                    <circle cx="50" cy="76" r="0.9" />
+                    <circle cx="31.62" cy="68.38" r="0.9" />
+                    <circle cx="24" cy="50" r="0.9" />
+                    <circle cx="31.62" cy="31.62" r="0.9" />
                 </g>
-                <circle class="loading-ring-line" cx="50" cy="50" r="20" />
+                <circle class="loading-ring-line" cx="50" cy="50" r="22" />
             </svg>
             <div class="loading-ring-text"></div>
+            <div class="loading-screen-tip">网页首次加载可能较慢，请耐心等待；配装链接也可以复制到APP中打开</div>
         </div>
     </div>
 
     <div id="blazor-error-ui">
         页面加载出错。
         <a href="" class="reload">重新加载</a>
+        <a href="./" class="error-home">前往主页</a>
         <a class="dismiss">×</a>
     </div>
+    <script src="js/damage-curve.js?v=77" data-d2bt-curve="77"></script>
+    <script>
+        // Chart.js 只在需要绘制曲线时加载，避免所有页面都下载约 200KB 脚本。
+        var d2btChartPromise = null;
+        function d2btLoadScript(src) {
+            return new Promise(function (resolve) {
+                var script = document.createElement("script");
+                script.src = src;
+                script.onload = function () { resolve(true); };
+                script.onerror = function () { resolve(false); };
+                document.head.appendChild(script);
+            });
+        }
+
+        function d2btEnsureChart() {
+            if (typeof Chart !== "undefined" && typeof ChartZoom !== "undefined") {
+                return Promise.resolve(true);
+            }
+            if (d2btChartPromise) {
+                return d2btChartPromise;
+            }
+            d2btChartPromise = new Promise(function (resolve) {
+                function loadZoom() {
+                    // Hammer 必须在缩放插件之前加载，插件初始化时会读取 window.Hammer。
+                    var hammerReady = typeof Hammer !== "undefined"
+                        ? Promise.resolve(true)
+                        : d2btLoadScript("js/hammer.min.js?v=1");
+                    hammerReady
+                        .then(function () { return typeof ChartZoom !== "undefined"
+                            ? true
+                            : d2btLoadScript("js/chartjs-plugin-zoom.min.js?v=1"); })
+                        .then(function () { resolve(typeof Chart !== "undefined"); });
+                }
+
+                if (typeof Chart !== "undefined") {
+                    loadZoom();
+                    return;
+                }
+                d2btLoadScript("js/chart.umd.min.js?v=67").then(function (ok) {
+                    if (ok) {
+                        loadZoom();
+                    } else {
+                        d2btChartPromise = null;
+                        resolve(false);
+                    }
+                });
+            });
+            return d2btChartPromise;
+        }
+
+        // 曲线脚本被旧缓存污染时自动重新加载带版本号的正确版本，避免页面上看不到曲线。
+        window.d2btEnsureCurve = function () {
+            return d2btEnsureChart().then(function (chartReady) {
+                if (!chartReady) {
+                    return false;
+                }
+                return new Promise(function (resolve) {
+                    var tag = document.querySelector("script[data-d2bt-curve]");
+                    var version = tag ? tag.getAttribute("data-d2bt-curve") : "";
+                    if (window.d2btCurve && window.d2btCurve.version === version) {
+                        resolve(true);
+                        return;
+                    }
+                    if (!version) {
+                        resolve(!!window.d2btCurve);
+                        return;
+                    }
+                    var script = document.createElement("script");
+                    script.src = "js/damage-curve.js?v=" + encodeURIComponent(version);
+                    script.onload = function () {
+                        resolve(!!(window.d2btCurve && window.d2btCurve.version === version));
+                    };
+                    script.onerror = function () { resolve(false); };
+                    document.head.appendChild(script);
+                });
+            });
+        };
+    </script>
     <script src="js/platform.js"></script>
     <!-- GitHub Pages 不提供 Brotli 内容协商，由 decode.js 在浏览器端解压预压缩资源 -->
     <script src="decode.js"></script>

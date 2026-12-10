@@ -1,0 +1,62 @@
+<div class="doc-page">
+<h1 id="section">客户端下载</h1>
+<p>客户端的功能介绍与系统要求见<a href="./">项目主页</a>，本页提供下载与安装说明。</p>
+<h2 id="section-1">软件下载</h2>
+<ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/division2buildtool/division2buildtool.github.io/releases">GitHub Releases</a>。如果直接下载较慢，可以复制文件链接使用 <a target="_blank" rel="noopener" href="https://gh.llkk.cc/">GitHub 文件加速1</a>或 <a target="_blank" rel="noopener" href="https://github.akams.cn/">GitHub 文件加速2</a>等进行下载。</li>
+<li><a target="_blank" rel="noopener" href="https://wwbb.lanzout.com/b03vesg4h">蓝奏云</a>，密码：3z9a。移动端下载 apk/ipa 文件时会提示需要会员才能分享（蓝奏云官方对该类文件的限制），将手机浏览器的界面切换为桌面模式，即可跳过限制下载文件。</li>
+</ul>
+<h2 id="section-2">软件安装</h2>
+<ul>
+<li>iOS：软件 ipa 安装包未签名，需要自签后进行安装，请自行搜索相关教程。</li>
+<li>Windows：详见下方 <a href="app/#windows-install">Windows 系统安装说明</a>。</li>
+</ul>
+<details id="windows-install" class="doc-details">
+<summary>Windows 系统安装说明</summary>
+<ul>
+<li>如果之前安装过软件，直接双击安装包文件 .msix 以安装应用。</li>
+<li>对于首次安装，建议采用【Powershell 安装】。</li>
+</ul>
+<h3>Powershell 安装</h3>
+<ol>
+<li>右键 Install.ps1 文件，选择使用【PowerShell 运行】，会自动安装依赖包并安装软件。</li>
+<li>在初次运行时，安装脚本会在安装证书时提示你提升权限，请按回车（Enter）键继续；在安装证书时，请输入 Y 以继续。</li>
+<li>如果未打开系统开发者选项，会自动弹出窗口请选择打开【开发人员模式】。</li>
+<li>等待安装完成，就可以在开始菜单中找到【全境封锁2配装工具】，如果找不到请使用系统的搜索功能进行查找。</li>
+<li>启动时可能提醒需要安装 .NET Runtime，请点击下载跳转进行安装。</li>
+</ol>
+<img src="img/install1.png" alt="Powershell 安装" loading="lazy" />
+<img src="img/install2.png" alt="开发人员模式" loading="lazy" />
+<img src="img/install3.png" alt=".NET Runtime" loading="lazy" />
+<h3>Windows 手动安装</h3>
+<ol>
+<li>双击“/Dependencies/x64”文件夹下的“Microsoft.WindowsAppRuntime.1.*.msix”依赖项安装包进行安装。</li>
+<li>双击“Division2BuildTool_*.*.*.0_x64.cer”打开证书文件。</li>
+<li>选择“安装证书...”。</li>
+<li>选择“本地计算机”，然后选择“下一步”。</li>
+<li>如果“用户帐户控制”提示“是否允许此应用对设备进行更改？”，请选择“是”。</li>
+<li>在“证书导入向导”窗口中，选择“将所有证书放入以下存储区”。</li>
+<li>选择“浏览...”，然后选择“受信任人”。依次选择“确定”“下一步”“完成”。</li>
+<li>双击“Division2BuildTool_*.*.*.0_x64.msix”安装包以安装应用。如果提示无法验证此应用包的发布者证书，说明前面证书安装不成功。</li>
+</ol>
+<h3>Windows 安装常见问题</h3>
+<h4>安装时提示：无法验证此应用包的发布者证书。请与系统管理员或应用开发人员联系，以获取具有验证证书的新应用包。必须验证应用包中签名的根证书和所有直接证书</h4>
+<ul>
+<li>未安装 .cer 证书文件，按手动安装第 2 步操作。</li>
+<li>证书文件过期。如果软件未发布新版本，可以手动将系统时间更改到证书生效时间范围后再安装软件（当前证书有效期为 2025 年 11 月 3 日到 2026 年 11 月 4 日），安装完成后可将时间改回，不影响软件使用。</li>
+</ul>
+<h4>双击 .msix 文件后不能打开，提示选择应用以打开文件</h4>
+<ul>
+<li>缺少系统组件【应用安装程序】，可以打开应用商店安装该组件，也可以采用自动安装方法进行安装（推荐）。</li>
+</ul>
+<h4>安装界面提示“无法安装应用包相关项”，请向开发人员索要应用包</h4>
+<ul>
+<li>未安装依赖项安装包，按说明流程进行安装或采用自动安装方法进行安装。</li>
+</ul>
+<h4>点击图标后程序没有打开</h4>
+<ul>
+<li>安装后首次启动可能需要以管理员身份运行（开始菜单中右键应用图标 - 更多）。</li>
+</ul>
+</details>
+<p class="doc-links"><a href="./">返回项目主页</a><a href="build/">配装工具Web版</a></p>
+</div>

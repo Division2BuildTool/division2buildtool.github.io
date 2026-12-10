@@ -17,15 +17,42 @@
 }
 
 :root {
-    /* 默认主题（黑）色板；各主题精确值由 Core AppThemes 经 d2bt.applyThemeColors 注入 */
+    /* 主题面（黑）默认值；各主题精确值由 Core AppThemes 经 d2bt.applyThemeColors 注入 --bg/--panel/--panel-2/--border/--text。
+       固定语义色与 Core/Services/AppColors.cs 一一对应，两端一致性由 ColorPaletteConsistencyTests 断言；
+       新增颜色请先加到 AppColors，再同步这里与 Resources/Styles/Colors.xaml。 */
     --bg: #111111;
     --panel: #151515;
     --panel-2: #1b1b1b;
     --border: #2c2c2c;
-    --text: #f2f2f2;
-    --muted: #9a9a9a;
-    --accent: #ff6d10;
+    --text: #FFFFFF;
+    /* 文字灰阶：正文 = --text(#FFFFFF)，以下三档灰 */
+    --muted-strong: #ACACAC;
+    --muted: #9A9A9A;
+    --muted-faint: #7D7D7D;
+    /* 品牌 */
+    --accent: #FF6D10;
+    --on-accent: #FFFFFF;
+    --accent-border: #FF8A3D;
     --gold: #ea9b24;
+    /* 属性维度 */
+    --tone-red: #F0423D;
+    --tone-blue: #71B9FF;
+    --tone-yellow: #FFD172;
+    /* 固定面板与描边 */
+    --border-strong: #4A4A4A;
+    --tab-bar: #0E0E0E;
+    --tab-selected-bg: #24170E;
+    /* 状态 */
+    --danger-text: #FFB4B4;
+    --danger-border: #5A2020;
+    --danger-bg: #2A1414;
+    /* 支付 */
+    --pay-wechat: #07C160;
+    --pay-alipay: #1677FF;
+    /* 活动 */
+    --darkzone: #B079F0;
+    /* 加载屏 */
+    --loading-bg: #0D0D0F;
     --font-ui: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
     --font-scale: 1;
 }
@@ -70,151 +97,318 @@ a {
 
 .app-shell {
     min-height: 100vh;
-    display: flex;
-    flex-direction: column;
+    display: grid;
+    /* 左列是竖向导航栏；单栏时 --nav-rail-w 归零，导航改由标题行的汉堡按钮唤出抽屉 */
+    grid-template-columns: var(--nav-rail-w, 56px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    transition: grid-template-columns .16s ease;
 }
 
-.app-bar {
-    display: flex;
-    align-items: center;
-    flex-wrap: nowrap;
-    gap: 14px;
-    padding: 14px 22px;
-    background: linear-gradient(180deg, var(--panel-2), var(--panel));
-    border-bottom: 1px solid var(--border);
+html {
+    --nav-rail-w: 56px;
+}
+
+html[data-layout="single"] {
+    --nav-rail-w: 0px;
+}
+
+/* 展开态由顶部按钮切换（html[data-rail-open]），内容区让出宽度。
+   只在双栏且宽度够（与下方 791px 抽屉断点一致）时生效，窄屏侧栏本就隐藏。 */
+@media (min-width: 792px) {
+    html[data-rail-open="true"]:not([data-layout="single"]) {
+        --nav-rail-w: 188px;
+    }
+}
+
+/* ===== 左侧竖向导航栏（双栏） ===== */
+.nav-rail {
+    grid-column: 1;
+    grid-row: 1;
     position: sticky;
     top: 0;
-    z-index: 10;
+    align-self: start;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: var(--nav-rail-w, 56px);
+    height: 100vh;
+    height: 100dvh;
+    padding: 8px 6px;
+    overflow: hidden;
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    transition: width .16s ease;
 }
 
-.brand-logo {
-    width: 40px;
-    height: 40px;
-    object-fit: contain;
+/* 顶部：展开 / 收起按钮。图标与下方导航图标左对齐（12px） */
+.rail-toggle {
+    display: flex;
+    align-items: center;
+    gap: 10px;
     flex: none;
-    filter: drop-shadow(0 0 8px rgba(255, 109, 16, 0.35));
+    width: 100%;
+    height: 40px;
+    padding: 0 6px;
+    margin-bottom: 6px;
+    background: transparent;
+    color: var(--muted);
+    border: 0;
+    font-family: inherit;
+    cursor: pointer;
 }
 
-.brand-title {
-    font-size: calc(18px * var(--font-scale));
-    letter-spacing: 2px;
+.rail-toggle:hover,
+.rail-toggle:focus-visible {
+    color: var(--text);
+}
+
+/* 收起时箭头指向右侧（提示可展开），展开后翻转指向左侧 */
+.rail-toggle-icon {
+    flex: none;
+    transition: transform .16s ease;
+}
+
+html[data-rail-open="true"] .rail-toggle {
+    color: var(--text);
+}
+
+html[data-rail-open="true"] .rail-toggle-icon {
+    transform: rotate(180deg);
+}
+
+.rail-brand-name {
+    font-size: calc(13px * var(--font-scale));
+    letter-spacing: 1px;
     white-space: nowrap;
 }
 
-.brand-sub {
-    font-size: calc(12px * var(--font-scale));
-    color: var(--muted);
-    margin-top: 2px;
+/* 折叠成 56px 时文字整体淡出，避免在裁剪边缘露出半个字；展开时随宽度过渡淡入 */
+.rail-brand-name,
+.rail-label {
+    opacity: 0;
+    transition: opacity .12s ease .06s;
 }
 
-.app-nav {
+html[data-rail-open="true"] .rail-brand-name,
+html[data-rail-open="true"] .rail-label {
+    opacity: 1;
+}
+
+.rail-items {
     display: flex;
+    flex-direction: column;
+    gap: 2px;
     flex: 1 1 auto;
-    flex-wrap: nowrap;
-    justify-content: flex-end;
-    gap: 4px;
-    margin-left: auto;
-    min-width: 0;
-    /* 初始化前先裁切，Priority+ 布局完成后放开，避免「更多」下拉被裁掉 */
-    overflow: hidden;
+    min-height: 0;
+    overflow-y: auto;
     scrollbar-width: none;
 }
 
-.app-nav.nav-ready {
-    overflow: visible;
-}
-
-.app-nav::-webkit-scrollbar {
+.rail-items::-webkit-scrollbar {
     display: none;
 }
 
-.app-nav a,
-.app-nav .app-nav-more-btn {
-    font-size: calc(13px * var(--font-scale));
-    color: var(--muted);
-    padding: 6px 14px;
-    border: 1px solid transparent;
-    white-space: nowrap;
-    flex: 0 0 auto;
-}
-
-.app-nav a.active {
-    color: var(--accent);
-    border-color: rgba(255, 109, 16, 0.5);
-    background: rgba(255, 109, 16, 0.08);
-}
-
-.app-nav-more {
-    position: relative;
+.rail-item {
     display: flex;
-    flex: 0 0 auto;
-}
-
-.app-nav-more.nav-empty {
-    display: none;
-}
-
-.app-nav-more-btn {
-    display: inline-flex;
     align-items: center;
-    gap: 2px;
-    background: transparent;
-    cursor: pointer;
-    font-family: inherit;
+    gap: 12px;
+    flex: none;
+    height: 38px;
+    padding: 0 12px;
+    color: var(--muted);
+    white-space: nowrap;
+    border-left: 2px solid transparent;
 }
 
-.app-nav-more-btn:hover,
-.app-nav-more.open .app-nav-more-btn {
+.rail-item:hover {
+    color: var(--text);
+    background: var(--panel-2);
+}
+
+.rail-item.active {
     color: var(--accent);
-    border-color: rgba(255, 109, 16, 0.5);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border-left-color: var(--accent);
 }
 
-.app-nav-more.open .app-nav-more-btn {
-    background: rgba(255, 109, 16, 0.08);
+.rail-label {
+    font-size: calc(13px * var(--font-scale));
 }
 
-.nav-caret {
-    font-size: 0.8em;
-    line-height: 1;
+.nav-icon {
+    flex: none;
 }
 
-.app-nav-more-list {
+/* App 端同一套导航图标：PNG 作为遮罩，统一填充主题橙色，与 App 端一致 */
+.nav-icon-mask {
+    display: block;
+    width: 20px;
+    height: 20px;
+    background-color: var(--accent);
+    -webkit-mask-position: center;
+    mask-position: center;
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+}
+
+/* ===== 单栏：标题行的汉堡按钮 + 左侧抽屉 ===== */
+.nav-toggle {
     display: none;
-    position: absolute;
-    top: calc(100% + 6px);
-    right: 0;
-    z-index: 120;
-    min-width: 168px;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    color: var(--accent);
+    cursor: pointer;
+}
+
+.nav-toggle .nav-icon {
+    width: 20px;
+    height: 20px;
+}
+
+html[data-layout="single"] .nav-rail {
+    display: none;
+}
+
+html[data-layout="single"] .nav-toggle {
+    display: inline-flex;
+}
+
+.nav-scrim {
+    position: fixed;
+    inset: 0;
+    z-index: 98;
+    background: rgba(0, 0, 0, 0.62);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease;
+}
+
+.nav-drawer {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 99;
+    display: flex;
+    flex-direction: column;
+    width: min(80vw, 300px);
+    padding: 14px 10px calc(14px + env(safe-area-inset-bottom, 0px));
+    background: var(--panel);
+    border-right: 1px solid var(--border);
+    transform: translateX(-102%);
+    visibility: hidden;
+    transition: transform .18s ease, visibility .18s;
+}
+
+html.nav-open .nav-scrim {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+html.nav-open .nav-drawer {
+    transform: none;
+    visibility: visible;
+}
+
+.drawer-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex: none;
+    padding: 4px 8px 12px;
+}
+
+.drawer-brand img {
+    flex: none;
+}
+
+.drawer-brand-title {
+    font-size: calc(14px * var(--font-scale));
+    letter-spacing: 1px;
+}
+
+.drawer-nav {
+    display: flex;
     flex-direction: column;
     gap: 2px;
-    padding: 4px;
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.55);
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: none;
 }
 
-.app-nav-more.open .app-nav-more-list {
+.drawer-nav::-webkit-scrollbar {
+    display: none;
+}
+
+.drawer-item {
     display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: none;
+    min-height: 44px;
+    padding: 0 12px;
+    color: var(--muted);
+    border-left: 2px solid transparent;
 }
 
-.app-nav-more-list .nav-link {
-    display: block;
-    padding: 7px 12px;
-    border: 0;
-    text-align: left;
+.drawer-label {
+    font-size: calc(14px * var(--font-scale));
 }
 
-.app-nav-more-list .nav-link.active {
+.drawer-item.active {
     color: var(--accent);
-    background: rgba(255, 109, 16, 0.1);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    border-left-color: var(--accent);
+}
+
+/* 首页/下载页/简介页没有 .page-intro，汉堡按钮单独占一行 */
+.nav-toggle-row {
+    display: flex;
+    margin-bottom: 4px;
+}
+
+/* 与配装页的单栏断点保持一致：≤791px 同样走「汉堡 + 抽屉」 */
+@media (max-width: 791px) {
+    html {
+        --nav-rail-w: 0px;
+    }
+
+    .nav-rail {
+        display: none;
+    }
+
+    .nav-toggle {
+        display: inline-flex;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .nav-rail,
+    .nav-drawer,
+    .nav-scrim {
+        transition: none;
+    }
 }
 
 .app-main {
+    /* 固定放在第二列：单栏时导航栏 display:none，自动排布会把它挤到 0 宽的第一列 */
+    grid-column: 2;
+    grid-row: 1;
     width: 100%;
     max-width: 1400px;
     margin: 0 auto;
     padding: 22px 18px 40px;
-    flex: 1;
 }
 
 .weapon-page {
@@ -226,14 +420,21 @@ a {
 .page-intro {
     display: flex;
     align-items: center;
-    justify-content: space-between;
+    /* 一律从左边起排：标题用 flex 撑开把右侧的操作区顶到最右，
+       不再用 space-between 摊开（否则窄屏出现汉堡按钮时标题会被挤到中间） */
+    justify-content: flex-start;
     gap: 12px;
 }
 
+/* 全站标题统一取配装页的样式：高亮色 + 发光，22px / 字距 2px */
 .page-intro h1 {
     margin: 0;
+    flex: 1 1 auto;
+    min-width: 0;
     font-size: calc(22px * var(--font-scale));
     letter-spacing: 2px;
+    color: var(--accent);
+    text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent);
     outline: none;
 }
 
@@ -241,15 +442,6 @@ a {
     margin: 6px 0 0;
     color: var(--muted);
     font-size: calc(13px * var(--font-scale));
-}
-
-.stat-chip {
-    border: 1px solid var(--border);
-    background: var(--panel);
-    padding: 6px 12px;
-    color: var(--accent);
-    font-size: calc(13px * var(--font-scale));
-    white-space: nowrap;
 }
 
 .filter-panel {
@@ -302,7 +494,7 @@ a {
 .weapon-table td {
     padding: 8px 10px;
     text-align: right;
-    border-bottom: 1px solid #232323;
+    border-bottom: 1px solid var(--border);
     white-space: nowrap;
 }
 
@@ -383,9 +575,9 @@ a {
 }
 
 #blazor-error-ui {
-    background: #2a1414;
-    color: #ffb4b4;
-    border-top: 1px solid #5a2020;
+    background: var(--danger-bg);
+    color: var(--danger-text);
+    border-top: 1px solid var(--danger-border);
     bottom: 0;
     box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
     display: none;
@@ -403,6 +595,11 @@ a {
     top: 0.5rem;
 }
 
+#blazor-error-ui .error-home {
+    margin-left: 0.75rem;
+    text-decoration: underline;
+}
+
 /* ===== 首屏加载：橙色 HUD 复合圆环 ===== */
 .loading-screen {
     /* 直接铺满视口并双向居中，避免 vh/dvh 在手机地址栏下计算偏移 */
@@ -412,11 +609,11 @@ a {
     align-items: center;
     justify-content: center;
     overflow: hidden;
-    background-color: #0d0d0f;
+    background-color: var(--loading-bg);
     background-image:
         linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
         linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px),
-        repeating-linear-gradient(135deg, transparent 0 38px, rgba(255, 109, 16, 0.025) 38px 39px, transparent 39px 76px);
+        repeating-linear-gradient(135deg, transparent 0 38px, color-mix(in srgb, var(--accent) 2.5%, transparent) 38px 39px, transparent 39px 76px);
     background-size: 32px 32px, 32px 32px, 100% 100%;
 }
 
@@ -427,7 +624,7 @@ a {
     bottom: -70px;
     width: 180px;
     height: 180px;
-    border: 1px solid rgba(255, 109, 16, 0.09);
+    border: 1px solid color-mix(in srgb, var(--accent) 9%, transparent);
     transform: rotate(45deg);
     pointer-events: none;
 }
@@ -438,6 +635,31 @@ a {
     inset: 0;
     background: radial-gradient(circle at 50% 50%, transparent 28%, rgba(0, 0, 0, 0.42) 100%);
     pointer-events: none;
+}
+
+/* 加载页顶部「前往主页」：加载卡住或 wasm 拉不下来时回主页取客户端。
+   放在遮罩内，Blazor 启动后 #app 整块被替换，链接自然消失。 */
+.loading-home-link {
+    position: absolute;
+    top: calc(env(safe-area-inset-top, 0px) + 16px);
+    left: 50%;
+    z-index: 3;
+    transform: translateX(-50%);
+    padding: 6px 16px;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    transition: color .16s ease, border-color .16s ease;
+}
+
+.loading-home-link:hover,
+.loading-home-link:focus-visible {
+    color: var(--accent);
+    border-color: var(--accent);
 }
 
 .loading-ring {
@@ -455,7 +677,7 @@ a {
 
 /* 最外层极淡装饰环：缓慢旋转 */
 .loading-ring-halo {
-    stroke: #232327;
+    stroke: var(--border);
     stroke-width: 0.35;
     stroke-dasharray: 18 6 3 6;
     transform-origin: 50% 50%;
@@ -475,15 +697,15 @@ a {
 
 /* 紧贴细弧内侧的中等宽度进度弧：宽度约为粗弧的一半。
    Blazor 通过 --blazor-load-percentage 更新进度。
-   r=44.5 时周长约 279.6 用户单位，占 viewBox 归一化对角线(100)的 279.6%，
-   故系数为 2.8，进度 100% 时正好画满一圈。 */
+   r=42.5 时周长约 267 用户单位，占 viewBox 归一化对角线(100)的 267%，
+   故系数为 2.67，进度 100% 时正好画满一圈。 */
 .loading-ring-progress {
     stroke: var(--accent);
     stroke-width: 2.3;
     stroke-linecap: butt;
     transform-origin: 50% 50%;
     transform: rotate(-90deg);
-    stroke-dasharray: calc(2.8 * var(--blazor-load-percentage, 0%)), 500%;
+    stroke-dasharray: calc(2.67 * var(--blazor-load-percentage, 0%)), 500%;
     transition: stroke-dasharray 0.1s ease-in-out;
 }
 
@@ -497,18 +719,25 @@ a {
 
 /* 内层细线环与刻度环 */
 .loading-ring-line {
-    stroke: #2c2c30;
+    stroke: var(--border);
     stroke-width: 0.4;
 }
 
+/* 外细线环使用强调色并半透明，内细线环保持暗色 */
+.loading-ring-line-accent {
+    stroke: var(--accent);
+    stroke-opacity: 0.5;
+}
+
 .loading-ring-ticks {
-    stroke: #4a4a4f;
+    stroke: var(--border-strong);
     stroke-width: 2.4;
     stroke-dasharray: 0.6 3.2;
 }
 
 .loading-ring-dots circle {
     fill: var(--accent);
+    fill-opacity: 0.5;
     stroke: none;
 }
 
@@ -521,7 +750,7 @@ a {
     transform: translate(-50%, -50%);
     color: var(--accent);
     font-family: system-ui, -apple-system, 'Segoe UI', 'Microsoft YaHei', 'PingFang SC', sans-serif;
-    font-size: calc(42px * var(--font-scale, 1));
+    font-size: calc(28px * var(--font-scale, 1));
     font-weight: 400;
     letter-spacing: 1px;
     font-variant-numeric: tabular-nums;
@@ -531,18 +760,47 @@ a {
     content: var(--blazor-load-percentage-text, "0%");
 }
 
+/* 加载页中下部提示：首屏慢与分享链接用法 */
+.loading-screen-tip {
+    position: absolute;
+    left: 50%;
+    bottom: 14%;
+    z-index: 2;
+    width: calc(100% - 48px);
+    max-width: 420px;
+    transform: translateX(-50%);
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    line-height: 1.6;
+    letter-spacing: 0.3px;
+    text-align: center;
+    opacity: 0.75;
+}
+
 @media (max-width: 720px) {
     .app-main {
         padding: 16px 10px 30px;
     }
 
+    /* 标题行改成可换行的横排：单栏的汉堡按钮、标题、统计标签尽量共处一行 */
     .page-intro {
-        flex-direction: column;
-        align-items: flex-start;
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 12px;
     }
 
     .page-intro h1 {
-        font-size: calc(22px * var(--font-scale));
+        flex: 1 1 auto;
+        min-width: 0;
+        /* 窄屏与配装页同一档，给标题栏右侧的图标按钮留位置 */
+        font-size: calc(18px * var(--font-scale));
+        letter-spacing: 1px;
+    }
+
+    .build-intro h1 {
+        flex: 0 0 auto;
     }
 
     .action {
@@ -581,6 +839,101 @@ html[data-layout="single"] .build-page {
     max-width: 500px;
 }
 
+/* ===== 配装页固定标题栏 =====
+   双栏：左半格是原有标题行、右半格是四个标签，合成一条横跨两栏的吸顶栏，宽度只占左栏；
+   单栏：标题留在顶部吸顶，标签栏改为固定在屏幕底部。 */
+.build-head {
+    display: grid;
+    /* 与 .build-grid 同一套列模板，左右半格正好对上两栏 */
+    grid-template-columns: repeat(2, minmax(0, 500px));
+    gap: 8px;
+    align-items: stretch;
+    position: sticky;
+    /* 顶部导航已取消，直接吸在视口顶部；标题栏高度由 platform.js 测量写入 */
+    top: 0;
+    z-index: 9;
+    /* 纯黑：滚动内容从标题栏下方穿过时被完全遮住 */
+    background: #000;
+    border-bottom: 1px solid var(--panel-2);
+}
+
+.build-head .build-intro {
+    min-width: 0;
+    padding: 4px 2px;
+}
+
+/* 右半格的标签容器：撑满标题栏高度，与左侧标题基线齐平 */
+.side-tabs-bar {
+    display: flex;
+    min-width: 0;
+}
+
+.side-tabs-bar .side-tabs {
+    flex: 1;
+    height: 100%;
+}
+
+/* 单栏：标题栏只剩标题，四个标签固定到屏幕底部。
+   触发条件有两处（设置里的双栏开关、视口 ≤791px），下面两组规则必须保持一致。 */
+html[data-layout="single"] .build-head {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+html[data-layout="single"] .side-tabs-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9;
+    display: block;
+    background: var(--tab-bar);
+    border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+html[data-layout="single"] .side-tabs-bar .side-tabs {
+    max-width: 500px;
+    margin: 0 auto;
+    border: 0;
+    height: auto;
+}
+
+/* 内容底部留出与底栏等高的空白，避免面板最后一行被压住 */
+html[data-layout="single"] .build-page {
+    padding-bottom: calc(var(--side-tabs-h, 44px) + 12px);
+}
+
+@media (max-width: 791px) {
+    .build-head {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .side-tabs-bar {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 9;
+        display: block;
+        background: var(--tab-bar);
+        border-top: 1px solid var(--border);
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .side-tabs-bar .side-tabs {
+        max-width: 500px;
+        margin: 0 auto;
+        border: 0;
+        height: auto;
+    }
+
+    .build-page {
+        /* 单栏宽度；标题栏与卡片区同宽，避免标题条比内容宽一截 */
+        max-width: 500px;
+        padding-bottom: calc(var(--side-tabs-h, 44px) + 12px);
+    }
+}
+
 .build-toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -600,7 +953,7 @@ html[data-layout="single"] .build-page {
 
 .toolbar-label {
     font-size: calc(12px * var(--font-scale));
-    color: #8f8f8f;
+    color: var(--muted);
     letter-spacing: 1px;
 }
 
@@ -626,9 +979,9 @@ html[data-layout="single"] .build-page {
 .param-grid input,
 .item-row select,
 .item-row input {
-    background: #0f0f0f;
+    background: var(--panel);
     color: var(--text);
-    border: 1px solid #333;
+    border: 1px solid var(--border);
     padding: 5px 8px;
     font-family: inherit;
     font-size: calc(12px * var(--font-scale));
@@ -647,7 +1000,7 @@ html[data-layout="single"] .build-page {
 
 .build-toolbar select:hover,
 .item-row select:hover {
-    border-color: #4a4a4a;
+    border-color: var(--border-strong);
 }
 
 /* ===== 通用按钮：所有普通操作按钮共用这一套定义 =====
@@ -667,17 +1020,17 @@ button.ghost,
 
 button.ghost,
 .ghost {
-    background: #171717;
+    background: var(--panel);
     color: var(--text);
 }
 
 .action,
 button.action {
     margin-left: auto;
-    background: linear-gradient(180deg, #ff822f, #e85f05);
-    border-color: #ff8a3d;
+    background: var(--accent);
+    border-color: var(--accent-border);
     color: #111;
-    box-shadow: 0 4px 16px rgba(255, 109, 16, 0.22);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--accent) 22%, transparent);
     font-weight: 600;
 }
 
@@ -696,7 +1049,7 @@ button.action:hover {
 button.ghost.active {
     color: var(--accent);
     border-color: var(--accent);
-    background: rgba(255, 109, 16, 0.1);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .build-grid {
@@ -738,7 +1091,7 @@ html[data-layout="single"] .side-column {
     margin: 6px 0 0;
     font-size: calc(14px * var(--font-scale));
     letter-spacing: 3px;
-    color: #dadada;
+    color: var(--text);
     text-transform: uppercase;
 }
 
@@ -750,7 +1103,7 @@ html[data-layout="single"] .side-column {
 
 .slot-label {
     font-size: calc(10px * var(--font-scale));
-    color: #7d7d7d;
+    color: var(--muted-faint);
     letter-spacing: 2px;
 }
 
@@ -761,7 +1114,7 @@ html[data-layout="single"] .side-column {
     border-left: 4px solid var(--item-color, var(--accent));
     background: var(--panel);
     /* 与 App 一致：单层水平渐变，从暗色品牌色到纯黑 */
-    background: linear-gradient(to right, var(--item-start, #222222), #000 100%);
+    background: linear-gradient(to right, var(--item-start, var(--panel)), #000 100%);
     box-shadow: 0 1px 0 rgba(255, 255, 255, 0.03), 0 8px 20px rgba(0, 0, 0, 0.22);
     padding: 8px 10px;
     -webkit-tap-highlight-color: transparent;
@@ -769,7 +1122,7 @@ html[data-layout="single"] .side-column {
 
 /* 武器卡片：渐变到中线即纯黑 */
 .item-card-weapon {
-    background: linear-gradient(to right, var(--item-start, #222222), #000 50%);
+    background: linear-gradient(to right, var(--item-start, var(--panel)), #000 50%);
 }
 
 /* 卡片本体不响应悬停：仅提升层级，保证天赋提示显示在相邻卡片之上 */
@@ -789,7 +1142,7 @@ html[data-layout="single"] .side-column {
     gap: 10px;
     padding-bottom: 6px;
     border-bottom: 1px solid var(--border);
-    border-bottom-color: color-mix(in srgb, var(--item-color, #ff6d10) 22%, #2c2c2c);
+    border-bottom-color: color-mix(in srgb, var(--item-color, var(--accent)) 22%, var(--border));
 }
 
 .item-icon {
@@ -817,7 +1170,7 @@ html[data-layout="single"] .side-column {
 
 .item-sub {
     font-size: calc(11px * var(--font-scale));
-    color: #979797;
+    color: var(--muted);
     margin-top: 2px;
 }
 
@@ -888,14 +1241,14 @@ html[data-layout="single"] .side-column {
 
 .item-tip {
     font-size: calc(11px * var(--font-scale));
-    color: #8c8c8c;
+    color: var(--muted);
     line-height: 1.5;
     padding: 4px 0 0 28px;
 }
 
 .panel {
-    border: 1px solid #303030;
-    background: linear-gradient(180deg, #171717, #111111);
+    border: 1px solid var(--border);
+    background: var(--panel);
     padding: 13px 14px;
 }
 
@@ -906,7 +1259,7 @@ html[data-layout="single"] .side-column {
     margin: 0 0 12px;
     font-size: calc(13px * var(--font-scale));
     letter-spacing: 3px;
-    color: #e6e6e6;
+    color: var(--text);
 }
 
 .panel-subtitle {
@@ -929,7 +1282,7 @@ html[data-layout="single"] .side-column {
     gap: 8px;
     padding: 6px 2px;
     background: transparent;
-    border-bottom: 1px solid #272727;
+    border-bottom: 1px solid var(--border);
     font-size: calc(12px * var(--font-scale));
     font-variant-numeric: tabular-nums;
 }
@@ -1019,7 +1372,12 @@ html[data-layout="single"] .side-column {
     display: flex;
     align-items: center;
     justify-content: center;
-    padding: 24px;
+    /* 顶/底留出刘海与 Home 指示条安全区，避免弹层头部被状态栏遮住 */
+    padding:
+        calc(24px + env(safe-area-inset-top, 0px))
+        calc(24px + env(safe-area-inset-right, 0px))
+        calc(24px + env(safe-area-inset-bottom, 0px))
+        calc(24px + env(safe-area-inset-left, 0px));
     z-index: 100;
 }
 
@@ -1036,7 +1394,8 @@ html[data-layout="single"] .side-column {
 .picker-head {
     display: flex;
     align-items: center;
-    gap: 16px;
+    flex-wrap: wrap;
+    gap: 6px 16px;
     padding: 12px 16px;
     border-bottom: 1px solid var(--border);
 }
@@ -1046,6 +1405,21 @@ html[data-layout="single"] .side-column {
     letter-spacing: 2px;
     color: var(--accent);
     flex: 1;
+    min-width: 0;
+}
+
+/* 弹层头部开关（原型）：窄屏或加大字号时整行可换行，控件不会被挤出可视区 */
+.picker-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+    margin-left: auto;
+    font-size: calc(12px * var(--font-scale));
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
 }
 
 .picker-types {
@@ -1140,8 +1514,8 @@ html[data-layout="single"] .side-column {
 }
 
 .d2bt-sheet {
-    background: #151515;
-    border: 1px solid #2c2c2c;
+    background: var(--panel);
+    border: 1px solid var(--border);
     min-width: 260px;
     display: flex;
     flex-direction: column;
@@ -1150,27 +1524,27 @@ html[data-layout="single"] .side-column {
 }
 
 .d2bt-sheet-title {
-    color: #ff6d10;
+    color: var(--accent);
     font-size: calc(13px * var(--font-scale));
     padding: 4px 6px 8px;
 }
 
 .d2bt-sheet button {
-    background: #1b1b1b;
-    color: #f2f2f2;
-    border: 1px solid #2c2c2c;
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid var(--border);
     padding: 8px 12px;
     font-family: inherit;
     cursor: pointer;
 }
 
 .d2bt-sheet button:hover {
-    border-color: #ff6d10;
-    color: #ff6d10;
+    border-color: var(--accent);
+    color: var(--accent);
 }
 
 .d2bt-sheet-cancel {
-    color: #9a9a9a !important;
+    color: var(--muted) !important;
 }
 
 .d2bt-toast {
@@ -1178,9 +1552,9 @@ html[data-layout="single"] .side-column {
     left: 50%;
     bottom: 40px;
     transform: translateX(-50%);
-    background: rgba(20, 20, 20, 0.95);
-    color: #f2f2f2;
-    border: 1px solid #ff6d10;
+    background: color-mix(in srgb, var(--panel) 95%, transparent);
+    color: var(--text);
+    border: 1px solid var(--accent);
     padding: 10px 18px;
     font-size: calc(13px * var(--font-scale));
     z-index: 300;
@@ -1336,19 +1710,33 @@ html[data-layout="single"] .side-column {
 .lib-tab.active {
     color: var(--accent);
     border-color: var(--accent);
-    background: rgba(255, 109, 16, 0.1);
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
 .lib-tab.icon-tab {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    padding: 6px 9px;
+    /* 与配装页 1/2/3 开关共用一套外观：34×34 方块 + 透明底 + 0 内边距（图标尽量撑满） */
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    background: transparent;
 }
 
+/* 选中态与 .weapon-switch-btn.active 取同一组数值，两个页面看起来才是一套按钮 */
+.lib-tab.icon-tab.active {
+    color: var(--accent);
+    border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+
+/* 图标素材基本都是满画布输出（四周留白 0~7%），图标贴到边框上时墨迹会和 1px 边框糊成一片，
+   看上去就像个被撑变形的框；四周留 3px 才能让方形外框看得清楚 */
 .lib-tab.icon-tab img {
-    width: 20px;
-    height: 20px;
+    width: 26px;
+    height: 26px;
     object-fit: contain;
 }
 
@@ -1379,7 +1767,7 @@ html[data-layout="single"] .side-column {
     display: flex;
     gap: 10px;
     padding: 10px 12px;
-    border-bottom: 1px solid #232323;
+    border-bottom: 1px solid var(--border);
 }
 
 .lib-item:last-child {
@@ -1461,7 +1849,7 @@ html[data-layout="single"] .side-column {
     align-items: center;
     gap: 14px;
     padding: 14px;
-    border-bottom: 1px solid #232323;
+    border-bottom: 1px solid var(--border);
     flex-wrap: wrap;
 }
 
@@ -1501,15 +1889,10 @@ html[data-layout="single"] .side-column {
 .seg.active {
     color: var(--accent);
     border-color: var(--accent);
-    background: rgba(255, 109, 16, 0.12);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 @media (max-width: 900px) {
-    .app-nav a {
-        padding: 5px 10px;
-        font-size: calc(12px * var(--font-scale));
-    }
-
     .settings-label {
         width: 100%;
     }
@@ -1543,7 +1926,6 @@ input {
 }
 
 .table-wrap,
-.app-nav,
 .picker-list,
 .picker-columns {
     -webkit-overflow-scrolling: touch;
@@ -1575,58 +1957,21 @@ input {
         width: 18px;
         height: 18px;
     }
+
+    /* 标题栏里的图标按钮是固定 34×34 的方形，上面这条触控最小高度会把它拉成 34×40 */
+    .lib-tab.icon-tab {
+        min-height: 0;
+    }
 }
 
 @media (max-width: 720px) {
-    /* 窄屏隐藏品牌区，导航栏与页面内容都保持单行 */
-    .app-bar {
-        gap: 0;
-        padding: 8px 12px;
-        flex-wrap: nowrap;
-        overflow: visible;
-    }
-
-    .brand-logo,
-    .brand-text {
-        display: none;
-    }
-
-    .app-nav {
-        order: 0;
-        flex: 1 1 auto;
-        width: auto;
-        justify-content: flex-start;
-        margin-left: 0;
-        padding-top: 0;
-        border-top: 0;
-        flex-wrap: nowrap;
-        overflow: hidden;
-        scrollbar-width: none;
-    }
-
-    .app-nav.nav-ready {
-        overflow: visible;
-    }
-
-    .app-nav::-webkit-scrollbar {
-        display: none;
-    }
-
-    .app-nav a {
-        flex: none;
-        display: inline-flex;
-        align-items: center;
-        min-height: 34px;
-        padding: 5px 12px;
-        white-space: nowrap;
-    }
-
+    /* 窄屏内容贴边，导航已收进标题行的汉堡按钮 */
     .app-main {
         padding: 4px 4px calc(28px + env(safe-area-inset-bottom));
     }
 
     .page-intro h1 {
-        font-size: calc(20px * var(--font-scale));
+        font-size: calc(18px * var(--font-scale));
         letter-spacing: 1px;
     }
 
@@ -1689,11 +2034,17 @@ input {
     }
 
     .picker-overlay {
-        padding: 8px;
+        padding:
+            calc(8px + env(safe-area-inset-top, 0px))
+            calc(8px + env(safe-area-inset-right, 0px))
+            calc(8px + env(safe-area-inset-bottom, 0px))
+            calc(8px + env(safe-area-inset-left, 0px));
     }
 
     .picker-panel {
         max-height: calc(100vh - 16px);
+        /* 用动态视口高度并扣掉安全区：手机上弹层不会被状态栏 / 浏览器工具栏裁掉 */
+        max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     }
 
     .picker-head,
@@ -1772,6 +2123,22 @@ input {
     margin: 0 0 6px;
     font-size: calc(26px * var(--font-scale));
     letter-spacing: 3px;
+}
+
+/* 文档页第一个 h1 是页面标题：与列表页 / 配装页标题统一（高亮色 + 发光，22px / 字距 2px） */
+.doc-page > h1:first-child {
+    font-size: calc(22px * var(--font-scale));
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent);
+}
+
+/* 简介页的 md 用 # 分节，正文里的 h1 按二级标题处理，避免和页面标题抢层级 */
+.doc-page > h1:not(:first-child) {
+    margin: 18px 0 2px;
+    font-size: calc(18px * var(--font-scale));
+    letter-spacing: 2px;
+    color: var(--accent);
 }
 
 .doc-page h2 {
@@ -1871,7 +2238,12 @@ input {
     }
 
     .doc-page h1 {
-        font-size: calc(21px * var(--font-scale));
+        font-size: calc(18px * var(--font-scale));
+        letter-spacing: 1px;
+    }
+
+    .doc-page > h1:first-child {
+        font-size: calc(18px * var(--font-scale));
         letter-spacing: 1px;
     }
 
@@ -1900,12 +2272,13 @@ input {
 
 .build-intro h1 {
     margin: 0;
-    color: var(--accent);
-    text-shadow: 0 0 18px rgba(255, 109, 16, 0.25);
+    /* 颜色/发光已由 .page-intro h1 统一提供；这里标题不伸展，
+       让 1/2/3 与「更多」按钮紧跟标题而不是被顶到最右 */
+    flex: 0 0 auto;
 }
 
 .build-intro p {
-    color: #9a9a9a;
+    color: var(--muted);
 }
 
 .column-title::before {
@@ -1913,7 +2286,7 @@ input {
     width: 3px;
     height: 14px;
     background: var(--accent);
-    box-shadow: 0 0 8px rgba(255, 109, 16, 0.55);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .item-card-weapon .item-icon {
@@ -1935,7 +2308,7 @@ input {
     padding: 4px;
     background: transparent;
     border: 0;
-    border-left: 4px solid #aaaaaa;
+    border-left: 4px solid var(--muted-strong);
     font-size: calc(12px * var(--font-scale));
 }
 
@@ -1957,7 +2330,7 @@ input {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 2px;
     padding: 3px;
-    background: #0e0e0e;
+    background: var(--tab-bar);
     border: 1px solid var(--border);
 }
 
@@ -1967,7 +2340,8 @@ input {
     background: transparent;
     color: var(--muted);
     border: 0;
-    border-bottom: 2px solid transparent;
+    /* 高亮条统一放在上沿：双栏标签组与单栏贴底栏共用同一套视觉 */
+    border-top: 2px solid transparent;
     font-family: inherit;
     font-size: calc(12px * var(--font-scale));
     letter-spacing: 1px;
@@ -1977,13 +2351,13 @@ input {
 
 .side-tab:hover {
     color: var(--text);
-    background: #191919;
+    background: var(--panel-2);
 }
 
 .side-tab.active {
     color: var(--accent);
-    border-bottom-color: var(--accent);
-    background: rgba(255, 109, 16, 0.09);
+    border-top-color: var(--accent);
+    background: var(--tab-selected-bg);
 }
 
 .panel-title::before {
@@ -1991,42 +2365,31 @@ input {
     width: 3px;
     height: 13px;
     background: var(--accent);
-    box-shadow: 0 0 8px rgba(255, 109, 16, 0.5);
+    box-shadow: 0 0 8px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 
-.data-panel {
-    border-color: rgba(255, 109, 16, 0.42);
-}
-
-.quick-panel {
-    border-color: rgba(180, 180, 180, 0.28);
-}
-
+/* 右列面板（快速设置 / 更多参数）统一用纯色底：
+   分组标题要用同色不透明底盖住分组框上线，渐变底会露出色块。
+   边框不再单独上色，随 .panel 用 var(--border)，与内置配装列表一致。 */
+.quick-panel,
 .param-panel {
-    border-color: rgba(255, 100, 100, 0.26);
-    /* 纯色底：分组标题要用同色不透明底盖住分组框上线，渐变底会露出色块 */
-    --param-bg: #141414;
+    --param-bg: var(--panel);
     background: var(--param-bg);
-}
-
-.build-panel,
-.share-panel {
-    border-color: rgba(110, 160, 255, 0.26);
 }
 
 .result-cell strong.tone-red,
 .result-table td.tone-red {
-    color: #f0423d;
+    color: var(--tone-red);
 }
 
 .result-cell strong.tone-blue,
 .result-table td.tone-blue {
-    color: #71b9ff;
+    color: var(--tone-blue);
 }
 
 .result-cell strong.tone-yellow,
 .result-table td.tone-yellow {
-    color: #ffd172;
+    color: var(--tone-yellow);
 }
 
 .result-table-wrap {
@@ -2043,7 +2406,7 @@ input {
 .result-table th,
 .result-table td {
     padding: 5px 6px;
-    border-bottom: 1px solid #272727;
+    border-bottom: 1px solid var(--border);
     text-align: right;
     white-space: nowrap;
 }
@@ -2067,12 +2430,14 @@ input {
 @media (min-width: 792px) {
     .side-column {
         position: sticky;
-        top: 88px;
-        max-height: calc(100vh - 104px);
+        /* 吸在「顶部导航 + 固定标题栏」之下 */
+        top: calc(var(--build-head-h, 44px) + 4px);
+        max-height: calc(100vh - var(--build-head-h, 44px) - 16px);
+        max-height: calc(100dvh - var(--build-head-h, 44px) - 16px);
         overflow-y: auto;
         padding-right: 4px;
         scrollbar-width: thin;
-        scrollbar-color: #3a3a3a transparent;
+        scrollbar-color: var(--border-strong) transparent;
     }
 
     .side-column::-webkit-scrollbar {
@@ -2080,7 +2445,7 @@ input {
     }
 
     .side-column::-webkit-scrollbar-thumb {
-        background: #3a3a3a;
+        background: var(--border-strong);
         border-radius: 3px;
     }
 }
@@ -2119,7 +2484,7 @@ input {
 }
 
 .item-row select option {
-    background: #1b1b1b;
+    background: var(--panel-2);
     color: var(--text);
 }
 
@@ -2187,10 +2552,10 @@ input {
     width: max-content;
     max-width: min(320px, 80vw);
     padding: 8px 10px;
-    background: #1b1b1b;
-    border: 1px solid #4a4a4a;
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
     box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55);
-    color: #d6d6d6;
+    color: var(--text);
     line-height: 1.55;
     white-space: normal;
 }
@@ -2212,36 +2577,36 @@ button.skill-card {
 
 button.skill-card:hover,
 button.skill-card:focus-visible {
-    border-color: #aaaaaa;
+    border-color: var(--muted-strong);
     background: transparent;
 }
 
 .picker-item.active {
     border-color: var(--accent);
-    background: rgba(255, 109, 16, 0.12);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
 }
 
 /* 武器类型按钮：左侧色条固定为灰色，悬停/选中时也不变色 */
 .picker-item.picker-type:hover,
 .picker-item.picker-type.active {
     border-color: var(--accent);
-    border-left-color: #aaaaaa;
+    border-left-color: var(--muted-strong);
 }
 
 /* 技能选择列表：与顶部工具栏一致，无背景无边框，只保留灰色品色条 */
 .picker-item.skill-item {
     background: transparent;
     border: 0;
-    border-left: 3px solid #aaaaaa;
+    border-left: 3px solid var(--muted-strong);
 }
 
 .picker-item.skill-item:hover {
-    border-color: #aaaaaa;
+    border-color: var(--muted-strong);
 }
 
 .picker-item.skill-item.active {
-    background: rgba(255, 109, 16, 0.12);
-    border-color: #aaaaaa;
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    border-color: var(--muted-strong);
 }
 
 /* ===== 工具栏分行与武器显示开关 ===== */
@@ -2528,9 +2893,12 @@ button.row-icon-button {
     padding: 2px 2px 0;
 }
 
-.sponsor-intro h1 {
-    color: var(--accent);
-    text-shadow: 0 0 18px rgba(255, 109, 16, 0.25);
+/* 标题 + 副标题整体撑满标题行（h1 不在 .page-intro 的直接子级，取不到 flex:1）。
+   基准宽度必须取 0：副标题是一长段文字，auto 会让 max-content 撑爆行宽，
+   窄屏 flex-wrap 时被挤到汉堡按钮的下一行 */
+.sponsor-intro-copy {
+    flex: 1 1 0;
+    min-width: 0;
 }
 
 .sponsor-intro p {
@@ -2551,15 +2919,15 @@ button.row-icon-button {
 }
 
 .sponsor-pay-card {
-    --pay-color: #07c160;
-    --pay-glow: rgba(7, 193, 96, 0.26);
+    --pay-color: var(--pay-wechat);
+    --pay-glow: color-mix(in srgb, var(--pay-wechat) 26%, transparent);
     display: flex;
     align-items: center;
     gap: 12px;
     min-height: 84px;
     padding: 14px 16px;
-    background: linear-gradient(120deg, rgba(7, 193, 96, 0.12), rgba(0, 0, 0, 0.2));
-    border: 1px solid rgba(7, 193, 96, 0.4);
+    background: var(--panel);
+    border: 1px solid color-mix(in srgb, var(--pay-wechat) 40%, transparent);
     border-left: 4px solid var(--pay-color);
     color: var(--text);
     font-family: inherit;
@@ -2570,10 +2938,9 @@ button.row-icon-button {
 }
 
 .sponsor-pay-card.sponsor-alipay {
-    --pay-color: #1677ff;
-    --pay-glow: rgba(22, 119, 255, 0.26);
-    background: linear-gradient(120deg, rgba(22, 119, 255, 0.12), rgba(0, 0, 0, 0.2));
-    border-color: rgba(22, 119, 255, 0.4);
+    --pay-color: var(--pay-alipay);
+    --pay-glow: color-mix(in srgb, var(--pay-alipay) 26%, transparent);
+    border-color: color-mix(in srgb, var(--pay-alipay) 40%, transparent);
     border-left-color: var(--pay-color);
 }
 
@@ -2766,7 +3133,7 @@ select:focus,
 }
 
 select option {
-    background: #1b1b1b;
+    background: var(--panel-2);
     color: var(--text);
 }
 
@@ -2782,21 +3149,23 @@ select option {
 .build-intro {
     justify-content: flex-start;
     align-items: center;
-    gap: 18px;
+    /* 与 .page-intro 的 12px 一致，配装页不再单独放大 */
+    gap: 12px;
     padding: 2px 2px 0;
 }
 
 .weapon-switch {
     display: flex;
-    gap: 4px;
+    /* 与 .lib-tabs / .intro-actions 的 6px 对齐 */
+    gap: 6px;
 }
 
 .weapon-switch-btn {
     width: 34px;
-    height: 30px;
+    height: 34px;
     padding: 0;
-    background: #171717;
-    color: #8f8f8f;
+    background: transparent;
+    color: var(--muted);
     border: 1px solid var(--border);
     font-family: inherit;
     font-size: calc(14px * var(--font-scale));
@@ -2807,14 +3176,15 @@ select option {
 
 .weapon-switch-btn:hover {
     color: var(--text);
-    border-color: #4a4a4a;
+    /* 与 .lib-tab:hover 一致（悬停变橙），不再单独走灰色 --border-strong */
+    border-color: var(--accent);
 }
 
 .weapon-switch-btn.active {
     color: var(--accent);
-    border-color: rgba(255, 109, 16, 0.65);
-    background: rgba(255, 109, 16, 0.12);
-    box-shadow: 0 0 10px rgba(255, 109, 16, 0.18);
+    border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+    background: color-mix(in srgb, var(--accent) 12%, transparent);
+    box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
 .calc-panel {
@@ -2832,8 +3202,8 @@ select option {
 .calc-btn {
     padding: 6px 6px;
     background: var(--weapon-color, var(--accent));
-    color: #fff;
-    border: 1px solid color-mix(in srgb, var(--weapon-color, #ff6d10) 70%, #000);
+    color: var(--on-accent);
+    border: 1px solid color-mix(in srgb, var(--weapon-color, var(--accent)) 70%, #000);
     font-family: inherit;
     font-size: calc(12px * var(--font-scale));
     font-weight: 600;
@@ -2846,7 +3216,10 @@ select option {
 }
 
 .result-panel {
+    /* 外层不再画卡片框：内部 result-group 各自带边框，避免双层框 */
     padding: 1px 4px;
+    border: 0;
+    background: transparent;
 }
 
 /* 数据面板内所有文字在任何屏宽下都不换行 */
@@ -2875,19 +3248,19 @@ select option {
 }
 
 .group-division {
-    border-color: rgba(255, 109, 16, 0.75);
+    border-color: color-mix(in srgb, var(--accent) 75%, transparent);
 }
 
 .group-offensive {
-    border-color: rgba(240, 66, 61, 0.75);
+    border-color: color-mix(in srgb, var(--tone-red) 75%, transparent);
 }
 
 .group-defensive {
-    border-color: rgba(113, 185, 255, 0.75);
+    border-color: color-mix(in srgb, var(--tone-blue) 75%, transparent);
 }
 
 .group-utility {
-    border-color: rgba(255, 209, 114, 0.75);
+    border-color: color-mix(in srgb, var(--tone-yellow) 75%, transparent);
 }
 
 /* 数据面板对齐 APP：每项由「宽标签 + 窄数值」组成，每行三组。
@@ -2930,15 +3303,15 @@ select option {
 }
 
 .result-panel .result-cell > strong.tone-red {
-    color: #f0423d;
+    color: var(--tone-red);
 }
 
 .result-panel .result-cell > strong.tone-blue {
-    color: #71b9ff;
+    color: var(--tone-blue);
 }
 
 .result-panel .result-cell > strong.tone-yellow {
-    color: #ffd172;
+    color: var(--tone-yellow);
 }
 
 /* 综合输出与防御属性的前四项在 APP 中占整行的一半 */
@@ -3021,7 +3394,7 @@ select option {
 }
 
 @media (max-width: 720px) {
-    /* 窄屏下标题、1/2/3、自动计算、? 保持同一行，标题可被压缩 */
+    /* 窄屏下标题、1/2/3、更多按钮保持同一行，标题可被压缩 */
     .page-intro.build-intro {
         flex-direction: row;
         flex-wrap: nowrap;
@@ -3042,7 +3415,7 @@ select option {
     }
 
     .build-intro .weapon-switch,
-    .build-intro .shortcut-help-btn {
+    .build-intro .intro-actions {
         flex: none;
     }
 
@@ -3076,20 +3449,6 @@ select option {
     font-size: calc(11px * var(--font-scale));
     text-align: right;
     padding: 0 2px;
-}
-
-@media (min-width: 792px) and (max-width: 1100px) {
-    .side-column {
-        top: 112px;
-        max-height: calc(100vh - 128px);
-    }
-}
-
-@media (max-width: 720px) {
-    .app-nav {
-        flex-wrap: nowrap;
-        scrollbar-width: none;
-    }
 }
 
 @media (max-width: 720px) {
@@ -3131,48 +3490,103 @@ select option {
     }
 }
 
-/* ===== 快捷键 ===== */
-.shortcut-help-btn {
-    width: 30px;
-    height: 30px;
+/* ===== 页头「更多」 ===== */
+/* 双栏与单栏共用同一个入口：整体拉到最右，只有一个 ⋮ 按钮 */
+.intro-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: none;
+    margin-left: auto;
+}
+
+.more-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* 与标题栏其他图标按钮、武器 1/2/3 开关统一成 34×34 方块 + 透明底 */
+    width: 34px;
+    height: 34px;
     padding: 0;
     background: transparent;
     color: var(--muted);
     border: 1px solid var(--border);
     font-family: inherit;
-    font-size: calc(14px * var(--font-scale));
-    font-weight: 700;
     line-height: 1;
     cursor: pointer;
 }
 
-.shortcut-help-btn:hover {
+.more-btn:hover,
+.more-btn[aria-expanded="true"] {
     color: var(--accent);
     border-color: var(--accent);
 }
 
-.shortcut-dialog {
-    width: min(520px, 100%);
+.more-dots {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
 }
 
-.shortcut-list {
+.more-dots i {
+    display: block;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* 「更多」弹层：上半显示开关、下半快捷键；头部固定，整块内容可滚动 */
+.more-dialog {
+    width: min(540px, 100%);
+}
+
+.more-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 14px 16px 16px;
+}
+
+.more-section {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    padding: 12px 16px 16px;
+}
+
+.more-section-title {
+    color: var(--muted);
+    font-size: calc(11px * var(--font-scale));
+    letter-spacing: 2px;
+}
+
+/* 两列：左按键、右说明。行本身 display:contents，把按键组和说明直接放进外层 grid，
+   列宽由最宽的一行决定，所以每行说明都从同一条竖线开始；按键与说明始终同一行。 */
+.shortcut-list {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 16px;
 }
 
 .shortcut-row {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 6px;
+    display: contents;
     font-size: calc(12px * var(--font-scale));
 }
 
-.shortcut-row > span {
-    margin-left: auto;
+.shortcut-keys {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.shortcut-desc {
     color: var(--muted);
+    /* 极窄屏（≤320px）说明列会被压到两行，行高留一点空间 */
+    line-height: 1.5;
 }
 
 .shortcut-row em {
@@ -3191,14 +3605,139 @@ select option {
     text-align: center;
 }
 
+/* 修饰键文案：默认显示 Ctrl，macOS 上换成 ⌘（platform.js 把平台标记写在 <html data-platform> 上） */
+.mod-key .mod-mac {
+    display: none;
+}
+
+html[data-platform="mac"] .mod-key .mod-win {
+    display: none;
+}
+
+html[data-platform="mac"] .mod-key .mod-mac {
+    display: inline;
+}
+
+/* 窄屏收一点列间距，给说明列多留字宽 */
 @media (max-width: 720px) {
-    .shortcut-row > span {
-        width: 100%;
-        margin-left: 0;
+    .shortcut-list {
+        gap: 8px 10px;
     }
 }
 
-/* 项目主页：正文由 README.md 在构建时生成，见 Division2BuildTool.ReadmeBuilder */
+/* ===== 「更多」弹层里的开关 ===== */
+/* 两列用列容器分组建列，顺序与 App 端「更多」面板一致（左列天赋 + 数据面板 5 项，右列其余）。
+   分隔线挂在列容器上而不是某个 nth-child 上：增减开关只会让所在列变高，不会把分隔线拽到别的项上。 */
+.settings-switches {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 0 10px;
+}
+
+.settings-switch-col {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+/* 第二列起：1px 分隔线 + 14px 内边距。行内「文案—开关」本身留白很大，
+   不这样区分的话右列文案会被看成左列开关的说明 */
+.settings-switch-col + .settings-switch-col {
+    padding-left: 14px;
+    border-left: 1px solid var(--border);
+}
+
+/* 开关行：左文案右开关，整行可点 */
+.settings-switch {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 32px;
+    font-size: calc(12.5px * var(--font-scale));
+    color: var(--text);
+    cursor: pointer;
+    user-select: none;
+}
+
+.settings-switch > span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+/* 轨道容器（真实 checkbox 透明覆盖其上，保留键盘与原生语义）。通用组件，设置弹层与选择弹层共用 */
+.switch {
+    position: relative;
+    flex: none;
+    width: 34px;
+    height: 18px;
+}
+
+.switch input {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;
+    cursor: pointer;
+}
+
+.switch-track {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel-2);
+    transition: background-color .18s ease, border-color .18s ease;
+}
+
+/* 滑块 */
+.switch-track::after {
+    content: "";
+    position: absolute;
+    top: 1px;
+    left: 1px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    /* 关闭态滑块 = App 端 Gray300(#ACACAC) */
+    background: var(--muted-strong);
+    transition: transform .18s ease, background-color .18s ease;
+}
+
+/* 开启态轨道色 = App 端各开关的 OnColor；未指定时回退主题主色（App Primary #FF6D10） */
+.switch input:checked + .switch-track {
+    background: var(--switch-on, var(--accent));
+    border-color: var(--switch-on, var(--accent));
+}
+
+/* 开启态滑块 = App 端 ThumbColor 白色 */
+.switch input:checked + .switch-track::after {
+    transform: translateX(16px);
+    background: var(--on-accent);
+}
+
+.switch input:focus-visible + .switch-track {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .switch-track,
+    .switch-track::after {
+        transition: none;
+    }
+}
+
+/* 项目主页：正文由 Doc/Release.Readme.md 在构建时生成，见 Division2BuildTool.ReadmeBuilder */
 .home-page {
     max-width: 920px;
     margin: 0 auto;
@@ -3227,10 +3766,11 @@ select option {
 
 .home-hero h1 {
     margin: 0 0 12px;
-    color: var(--text);
-    font-size: calc(34px * var(--font-scale));
-    font-weight: 500;
+    color: var(--accent);
+    font-size: calc(22px * var(--font-scale));
+    letter-spacing: 2px;
     line-height: 1.25;
+    text-shadow: 0 0 18px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 
 .home-hero .home-lead {
@@ -3430,7 +3970,8 @@ select option {
     }
 
     .home-hero h1 {
-        font-size: calc(26px * var(--font-scale));
+        font-size: calc(18px * var(--font-scale));
+        letter-spacing: 1px;
     }
 
     .home-hero .home-lead {
@@ -3561,7 +4102,7 @@ select option {
     opacity: 0.4;
 }
 
-/* 装备图片固定占据第 2~3 行；原型增强位于第 3 行、图片之上 */
+/* 装备图片固定占据第 2~3 行；原型增强默认位于第 3 行、图片之上 */
 .gear-augment {
     grid-row: 3;
     grid-column: 1;
@@ -3569,6 +4110,12 @@ select option {
     position: relative;
     align-self: end;
     min-width: 0;
+}
+
+/* 无天赋时原型增强下移到第 4 行（原天赋槽），与右下角“插件”同排 */
+.gear-augment-last {
+    grid-row: 4;
+    align-self: center;
 }
 
 /* 首行/末行贴近卡片上下边缘 */
@@ -3663,8 +4210,8 @@ select option {
     gap: 10px;
     width: min(320px, 90vw);
     padding: 16px;
-    background: #1b1b1b;
-    border: 1px solid #4a4a4a;
+    background: var(--panel-2);
+    border: 1px solid var(--border-strong);
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65);
 }
 
@@ -3676,15 +4223,15 @@ select option {
 
 .value-modal-range {
     font-size: calc(12px * var(--font-scale));
-    color: #9a9a9a;
+    color: var(--muted);
     text-align: center;
 }
 
 .value-modal-input {
     width: 100%;
     padding: 8px 10px;
-    background: #0f0f0f;
-    border: 1px solid #333;
+    background: var(--panel);
+    border: 1px solid var(--border);
     color: var(--accent);
     font-family: inherit;
     font-size: calc(18px * var(--font-scale));
@@ -3714,7 +4261,7 @@ select option {
 .value-modal-cancel {
     padding: 6px 14px;
     border: 1px solid var(--border);
-    background: #232323;
+    background: var(--panel-2);
     color: var(--text);
     font-family: inherit;
     font-size: calc(12px * var(--font-scale));
@@ -3751,7 +4298,7 @@ select option {
     /* 右侧留出 8px 空隙让横线接上；左侧缩进 8px，保住分组框左上角的拐角 */
     margin: 12px 0 0 8px;
     padding: 0 8px 0 0;
-    background: var(--param-bg, #141414);
+    background: var(--param-bg, var(--panel));
     border: 0;
     font-family: inherit;
     text-align: left;
@@ -3772,7 +4319,7 @@ select option {
 
 .param-group {
     position: relative;
-    border: 1px solid #4a4a4a;
+    border: 1px solid var(--border-strong);
     /* 上移半行，让分组框的上边线正好落在标题文字的垂直中心，由标题遮住文字下方那一段 */
     margin-top: calc(-7px * var(--font-scale));
     padding: 6px 8px;
@@ -3783,6 +4330,11 @@ select option {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px 8px;
+}
+
+/* 四列下勾选项标签不允许折行：「突击步枪」这类四项字在窄屏会被断成两行，看起来像坏了 */
+.param-checks .check > span {
+    white-space: nowrap;
 }
 
 .param-pairs {
@@ -3832,7 +4384,8 @@ select option {
 /* 「装甲目标设置」固定四行：难度|队伍人数、目标类型|目标兵种，
    第三行「生命值」、第四行「装甲|总和」。
    渲染「恶化」时落在生命值右侧（生命值|恶化、装甲|总和）；
-   没渲染时该位置留空，保证装甲/总和始终对齐在最后一行。 */
+   没渲染时该位置留空，保证装甲/总和始终对齐在最后一行。
+   宽屏窄屏都是四列，行归属一套规则，只有列宽随视口变。 */
 .param-pairs .param-item.enemy-health {
     grid-column: 1 / span 2;
     grid-row: 3;
@@ -3856,19 +4409,16 @@ select option {
 @media (max-width: 520px) {
     .param-checks,
     .param-pairs {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
+        column-gap: 6px;
     }
+}
 
-    .param-item {
-        grid-column: span 1;
-    }
-
-    .param-pairs .param-item.enemy-health,
-    .param-pairs .param-item.enemy-escalation,
-    .param-pairs .param-item.enemy-armor,
-    .param-pairs .param-item.enemy-total {
-        grid-column: span 1;
-        grid-row: auto;
+/* 四列在窄屏会把「标签:值」的 3:2 挤得放不下 8 位数值（如 19,799,177），
+   字号放大（页面最大 1.1）时更明显，会压到右列标签上。
+   所以在 ≤400px 把它改成 1:1 —— 组内统一变化，行与行之间仍然对齐。 */
+@media (max-width: 400px) {
+    .param-pairs .param-item {
+        grid-template-columns: 1fr 1fr;
     }
 }
 
@@ -3899,40 +4449,30 @@ select option {
     border-left-width: 1px;
 }
 
+/* 与 .param-caption 同一套：标题文字压在分组框上边线上（App 的 CenterLine 效果），
+   文字用同色不透明底遮住那一段线；左侧缩进 8px 保住左上角拐角，右侧留 8px 让横线接上。 */
 .quick-caption {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
-    gap: 8px;
+    width: fit-content;
+    margin: 12px 0 0 8px;
+    padding: 0 8px 0 0;
+    background: var(--param-bg, var(--panel));
     line-height: calc(14px * var(--font-scale));
     font-size: calc(12px * var(--font-scale));
     color: var(--text);
-}
-
-.quick-caption::after {
-    content: "";
-    flex: 1;
-    border-top: 1px solid #4a4a4a;
 }
 
 .quick-panel .quick-grid.quick-actions {
     position: relative;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 0;
-    border: 1px solid #4a4a4a;
-    border-top: 0;
+    border: 1px solid var(--border-strong);
+    /* 与 .param-group 一致：上移半行，让上边线正好落在标题文字的垂直中心 */
+    margin-top: calc(-7px * var(--font-scale));
     padding: 6px 8px;
-}
-
-/* 与 .param-group 一致，补半行左右边框接上标题横线 */
-.quick-panel .quick-grid.quick-actions::before {
-    content: "";
-    position: absolute;
-    top: calc(-7px * var(--font-scale));
-    height: calc(7px * var(--font-scale));
-    left: -1px;
-    right: -1px;
-    border: 1px solid #4a4a4a;
-    border-bottom: 0;
 }
 
 .quick-action {
@@ -4001,7 +4541,7 @@ select option {
     flex: none;
     width: 22px;
     height: 22px;
-    border: 1px solid #555;
+    border: 1px solid var(--border-strong);
 }
 
 .save-color-options {
@@ -4060,15 +4600,6 @@ select option {
     justify-content: center;
 }
 
-.share-checks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 6px 18px;
-    margin-top: 10px;
-    padding-top: 8px;
-    border-top: 1px solid var(--border);
-}
-
 /* ===== 截图选项弹层（参考 App Windows 端） ===== */
 .screenshot-dialog {
     width: min(360px, 100%);
@@ -4119,3 +4650,67 @@ select option {
 }
 
 
+/* 逐发模拟：单发伤害、瞬时 DPS、累计伤害、持续 DPS 四条独立曲线 */
+.damage-curve {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 10px 12px 8px;
+    margin-top: 10px;
+}
+
+.curve-controls {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    min-width: 0;
+}
+
+/* 左轴指标在左、场景输入居中、右轴指标贴右；颜色由内联样式按所选曲线着色。 */
+.curve-controls .curve-select {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 168px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 4px 6px;
+    font-family: inherit;
+    font-size: calc(12px * var(--font-scale));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 窄屏压缩三个下拉的间距与字号，保证始终同一行。 */
+@media (max-width: 460px) {
+    .curve-controls {
+        gap: 4px;
+    }
+
+    .curve-controls .curve-select {
+        padding: 4px 3px;
+        font-size: calc(11px * var(--font-scale));
+    }
+}
+
+.curve-block + .curve-block {
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+    margin-top: 6px;
+}
+
+.curve-canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 215px;
+}
+
+.curve-canvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+}

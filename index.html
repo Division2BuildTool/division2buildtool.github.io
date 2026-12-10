@@ -15,98 +15,221 @@
     <link rel="icon" type="image/png" href="favicon-app.png" />
     <link rel="apple-touch-icon" href="icon-192.png" />
     <link rel="manifest" href="manifest.webmanifest" />
-    <link href="Division2BuildTool.Web.styles.css" rel="stylesheet" />
+    <!-- 用户看完介绍点「配装工具Web版」时，外壳 HTML 已在缓存里 -->
+    <link rel="prefetch" href="build/index.html" />
     <script>
-        // 首屏前应用字体设置，避免软件字体回退导致的闪烁
-        try {
-            var rawFont = localStorage.getItem("d2bt.FontInt");
-            var fontIndex = rawFont === null ? 0 : JSON.parse(rawFont);
-            document.documentElement.setAttribute("data-font", String(fontIndex));
+        // 首屏前应用主题色、字号与单双栏设置，避免黑→灰或字号跳变。
+        // 静态页固定系统字体：不写 data-font、不引用 @font-face，品牌字体只在工具页按需加载。
+        (function () {
+            try {
+                var themes = [{"background":"#000000","backgroundLighter":"#111111","backgroundDarker":"#000000","panel":"#0b0b0b","panel2":"#121212","border":"#242424","text":"#FFFFFF","textR":"#111111"},{"background":"#111111","backgroundLighter":"#222222","backgroundDarker":"#000000","panel":"#151515","panel2":"#1b1b1b","border":"#2c2c2c","text":"#FFFFFF","textR":"#000000"},{"background":"#222222","backgroundLighter":"#333333","backgroundDarker":"#111111","panel":"#262626","panel2":"#2e2e2e","border":"#3a3a3a","text":"#FFFFFF","textR":"#000000"}];
+                var rawTheme = localStorage.getItem("d2bt.BackgroundColorInt");
+                var themeIndex = rawTheme === null ? 1 : JSON.parse(rawTheme);
+                var theme = themes[themeIndex] || themes[1];
+                var style = document.documentElement.style;
+                style.setProperty("--bg", theme.background);
+                style.setProperty("--panel", theme.panel);
+                style.setProperty("--panel-2", theme.panel2);
+                style.setProperty("--border", theme.border);
 
-            var rawLayout = localStorage.getItem("d2bt.TwoColumnLayout");
-            var twoColumn = rawLayout === null ? true : JSON.parse(rawLayout);
-            document.documentElement.setAttribute("data-layout", String(twoColumn) === "false" ? "single" : "two");
+                var rawLayout = localStorage.getItem("d2bt.TwoColumnLayout");
+                var twoColumn = rawLayout === null ? true : JSON.parse(rawLayout);
+                document.documentElement.setAttribute("data-layout", String(twoColumn) === "false" ? "single" : "two");
 
-            var rawSize = localStorage.getItem("d2bt.FontSizeIndex");
-            var sizeIndex = rawSize === null ? 0 : JSON.parse(rawSize);
-            var scaleMap = { "2": "1.1", "1": "1.05", "0": "1", "-1": "0.95", "-2": "0.9" };
-            document.documentElement.style.setProperty("--font-scale", scaleMap[String(sizeIndex)] || "1");
-        } catch (e) { }
+                var rawSize = localStorage.getItem("d2bt.FontSizeIndex");
+                var sizeIndex = rawSize === null ? 0 : JSON.parse(rawSize);
+                var scaleMap = { "2": "1.1", "1": "1.05", "0": "1", "-1": "0.95", "-2": "0.9" };
+                document.documentElement.style.setProperty("--font-scale", scaleMap[String(sizeIndex)] || "1");
+            } catch (e) { }
+        })();
     </script>
 </head>
 
 <body>
-    <div id="app">
-        <div class="loading-screen">
-            <svg class="loading-ring" viewBox="0 0 100 100" aria-hidden="true">
-                <defs>
-                    <mask id="loading-ring-gaps">
-                        <rect x="0" y="0" width="100" height="100" fill="#fff" />
-                        <g stroke="#000" stroke-width="1.4">
-                            <path d="M50 1.5 V8.5" />
-                            <path d="M84.2 15.8 L79.2 20.8" />
-                            <path d="M98.5 50 H91.5" />
-                            <path d="M84.2 84.2 L79.2 79.2" />
-                            <path d="M50 98.5 V91.5" />
-                            <path d="M15.8 84.2 L20.8 79.2" />
-                            <path d="M1.5 50 H8.5" />
-                            <path d="M15.8 15.8 L20.8 20.8" />
-                        </g>
-                    </mask>
-                </defs>
-                <circle class="loading-ring-halo" cx="50" cy="50" r="48.5" />
-                <g mask="url(#loading-ring-gaps)">
-                    <circle class="loading-ring-thin" cx="50" cy="50" r="45.35" />
-                    <circle class="loading-ring-progress" cx="50" cy="50" r="44.5" />
-                </g>
-                <circle class="loading-ring-thick" cx="50" cy="50" r="37.2" />
-                <circle class="loading-ring-line" cx="50" cy="50" r="30" />
-                <circle class="loading-ring-ticks" cx="50" cy="50" r="27" />
-                <g class="loading-ring-dots">
-                    <circle cx="50" cy="26" r="0.9" />
-                    <circle cx="66.97" cy="33.03" r="0.9" />
-                    <circle cx="74" cy="50" r="0.9" />
-                    <circle cx="66.97" cy="66.97" r="0.9" />
-                    <circle cx="50" cy="74" r="0.9" />
-                    <circle cx="33.03" cy="66.97" r="0.9" />
-                    <circle cx="26" cy="50" r="0.9" />
-                    <circle cx="33.03" cy="33.03" r="0.9" />
-                </g>
-                <circle class="loading-ring-line" cx="50" cy="50" r="20" />
-            </svg>
-            <div class="loading-ring-text"></div>
-        </div>
+    <div class="app-shell">
+        <nav class="nav-rail" aria-label="主导航">
+            <button type="button" class="rail-toggle" data-rail-toggle aria-expanded="false" aria-controls="rail-items"
+                    title="展开/收起导航" aria-label="展开/收起导航">
+                <svg class="rail-toggle-icon" viewBox="0 0 24 24" width="20" height="20" fill="none"
+                     stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"
+                     aria-hidden="true" focusable="false">
+                    <path d="M10 6l6 6-6 6"></path>
+                </svg>
+                <span class="rail-brand-name">配装工具</span>
+            </button>
+            <div class="rail-items" id="rail-items"><a class="rail-item" href="build/" title="配装工具"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/build.png');mask-image:url('img/nav/build.png')" aria-hidden="true"></span><span class="rail-label">配装工具</span></a>
+<a class="rail-item" href="weapon/" title="武器数据"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/weapon.png');mask-image:url('img/nav/weapon.png')" aria-hidden="true"></span><span class="rail-label">武器数据</span></a>
+<a class="rail-item" href="brand/" title="品牌加成"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/brand.png');mask-image:url('img/nav/brand.png')" aria-hidden="true"></span><span class="rail-label">品牌加成</span></a>
+<a class="rail-item" href="talent/" title="天赋列表"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/talent.png');mask-image:url('img/nav/talent.png')" aria-hidden="true"></span><span class="rail-label">天赋列表</span></a>
+<a class="rail-item" href="exotic/" title="奇特具名"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/exotic.png');mask-image:url('img/nav/exotic.png')" aria-hidden="true"></span><span class="rail-label">奇特具名</span></a>
+<a class="rail-item" href="search/" title="装备搜索"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/search.png');mask-image:url('img/nav/search.png')" aria-hidden="true"></span><span class="rail-label">装备搜索</span></a>
+<a class="rail-item" href="setting/" title="软件设置"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/setting.png');mask-image:url('img/nav/setting.png')" aria-hidden="true"></span><span class="rail-label">软件设置</span></a>
+<a class="rail-item" href="link/" title="相关链接"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/link.png');mask-image:url('img/nav/link.png')" aria-hidden="true"></span><span class="rail-label">相关链接</span></a>
+<a class="rail-item" href="sponsor/" title="支持作者"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/sponsor.png');mask-image:url('img/nav/sponsor.png')" aria-hidden="true"></span><span class="rail-label">支持作者</span></a>
+<a class="rail-item active" href="./" aria-current="page" title="说明&amp;APP"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/home.png');mask-image:url('img/nav/home.png')" aria-hidden="true"></span><span class="rail-label">说明&amp;APP</span></a>
+</div>
+        </nav>
+
+        <main class="app-main">
+            <div class="nav-toggle-row">
+                <button type="button" class="nav-toggle" data-nav-toggle aria-label="导航菜单" aria-expanded="false"
+                        aria-controls="nav-drawer">
+                    <svg class="nav-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+                         stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"
+                         focusable="false">
+                        <path d="M4 7h16M4 12h16M4 17h16"></path>
+                    </svg>
+                </button>
+            </div>
+<div class="home-page">
+  <section class="home-hero">
+    <div class="home-eyebrow">THE DIVISION 2 · BUILD TOOL</div>
+    <h1>全境封锁2配装工具</h1>
+    <p class="home-lead">《全境封锁2》配装编辑与伤害计算工具，提供网页版和客户端版（Windows、Android、iOS、macOS）。</p>
+    <div class="home-actions">
+      <a class="home-btn home-btn-primary" href="build/">配装工具Web版</a>
+      <a class="home-btn home-btn-outline" href="app/">配装工具App版</a>
+    </div>
+  </section>
+  <section class="home-section home-features">
+    <h2>主要功能</h2>
+    <div class="home-feature-grid">
+      <article class="home-feature">
+        <h3>配装编辑</h3>
+        <p>3 把武器、6 件装备，以及天赋、词条、配件、专长、技能、全域改装等自由搭配</p>
+      </article>
+      <article class="home-feature">
+        <h3>伤害计算</h3>
+        <p>DPS、单发伤害（含猎头）、暴击、爆头、技能属性等结果，支持自动与手动计算</p>
+      </article>
+      <article class="home-feature">
+        <h3>配装管理</h3>
+        <p>保存/加载配装，支持文件导入导出、分享链接与二维码</p>
+      </article>
+      <article class="home-feature">
+        <h3>资料库</h3>
+        <p>武器数据、天赋列表、品牌加成、奇特/具名装备、装备搜索</p>
+      </article>
+      <div class="home-feature-extra"><p><img src="img/screenshot.png" alt="桌面端界面" /></p></div>
+    </div>
+  </section>
+  <details class="home-fold">
+    <summary>快速开始</summary>
+    <div class="home-fold-body">
+<ol>
+<li>网页版打开<a href="build/">配装工具Web版</a>；客户端版从<a href="app/">配装工具App版</a>下载安装。</li>
+<li>选择武器和装备，按需调整天赋、词条、技能与更多参数。</li>
+<li>在结果面板查看计算；网页版可用 <code>F1</code> ~ <code>F4</code> 切换面板。</li>
+<li>需要保存时点击“保存配装”，需要发给别人时使用分享链接或二维码。</li>
+</ol>
+<p>计算规则与参数说明见<a href="introduction/">软件使用简介</a>。</p>
+    </div>
+  </details>
+  <details class="home-fold">
+    <summary>配装分享</summary>
+    <div class="home-fold-body">
+<ul>
+<li><strong>分享链接</strong>：点击“复制配装链接”，格式为 <code>https://division2buildtool.github.io/b/{code}</code>。对方打开后会自动应用这套配装。</li>
+<li><strong>二维码</strong>：可生成当前配装的二维码，也可上传二维码图片导入配装；App 版还支持识别截图中的二维码。</li>
+<li><strong>图片导出</strong>：可保存配装图片、保存含计算数据的图片，或复制配装图片。</li>
+<li><strong>文件导入导出</strong>：可把配装导出为文件，或从文件导入。</li>
+</ul>
+    </div>
+  </details>
+  <details class="home-fold">
+    <summary>客户端系统要求</summary>
+    <div class="home-fold-body">
+<table>
+<thead>
+<tr>
+<th>系统</th>
+<th>最低版本要求</th>
+<th>推荐版本要求（部分功能需求）</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Windows (x64)</td>
+<td>Windows 10 版本 1809</td>
+<td>Windows 10 版本 1809</td>
+</tr>
+<tr>
+<td>Android</td>
+<td>Android 5.0</td>
+<td>Android 7.0</td>
+</tr>
+<tr>
+<td>iOS</td>
+<td>iOS 11</td>
+<td>iOS 14</td>
+</tr>
+<tr>
+<td>macOS</td>
+<td>macOS 10.15</td>
+<td>macOS 11</td>
+</tr>
+</tbody>
+</table>
+    </div>
+  </details>
+  <details class="home-fold">
+    <summary>客户端下载与安装</summary>
+    <div class="home-fold-body">
+<ul>
+<li><a target="_blank" rel="noopener" href="https://github.com/division2buildtool/division2buildtool.github.io/releases">GitHub Releases</a>：如果下载较慢，可以复制文件链接，使用 <a target="_blank" rel="noopener" href="https://gh.llkk.cc/">GitHub 文件加速1</a> 或 <a target="_blank" rel="noopener" href="https://github.akams.cn/">GitHub 文件加速2</a> 下载。</li>
+<li><a target="_blank" rel="noopener" href="https://wwbb.lanzout.com/b03vesg4h">蓝奏云</a>，密码：3z9a。移动端下载 apk/ipa 文件时，若提示需要会员，将手机浏览器切换为桌面模式即可下载。</li>
+<li>Windows 安装步骤与常见问题见<a href="app/#windows-install">Windows 系统安装说明</a>。</li>
+<li>iOS 的 ipa 安装包未签名，需要自签后安装，请自行搜索相关教程。</li>
+</ul>
+    </div>
+  </details>
+  <details class="home-fold">
+    <summary>使用提示</summary>
+    <div class="home-fold-body">
+<ul>
+<li>网页版配装数据保存在当前浏览器中；更换设备或清理浏览器数据前，建议导出文件或生成分享链接。</li>
+<li>网页版切换语言后需要刷新页面，界面文本才会全部更新。</li>
+<li>网页版首次联网加载后，已缓存的页面可以离线打开。</li>
+<li>玩家数据查询、应用更新检查和安装包下载仅客户端提供。</li>
+</ul>
+
+    </div>
+  </details>
+  <footer class="home-foot">
+    <p>本软件为个人开发作品，仅供学习交流使用。游戏数据和素材版权归 Ubisoft 所有。</p>
+  </footer>
+</div>
+
+        </main>
+
+        <div class="nav-scrim" data-nav-close aria-hidden="true"></div>
+        <aside class="nav-drawer" id="nav-drawer" role="dialog" aria-modal="true" aria-label="主导航"
+               aria-hidden="true">
+            <div class="drawer-brand">
+                <img src="img/appicon.png" width="32" height="32" alt="" />
+                <span class="drawer-brand-title">全境封锁2配装工具</span>
+            </div>
+            <nav class="drawer-nav"><a class="drawer-item" href="build/"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/build.png');mask-image:url('img/nav/build.png')" aria-hidden="true"></span><span class="drawer-label">配装工具</span></a>
+<a class="drawer-item" href="weapon/"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/weapon.png');mask-image:url('img/nav/weapon.png')" aria-hidden="true"></span><span class="drawer-label">武器数据</span></a>
+<a class="drawer-item" href="brand/"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/brand.png');mask-image:url('img/nav/brand.png')" aria-hidden="true"></span><span class="drawer-label">品牌加成</span></a>
+<a class="drawer-item" href="talent/"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/talent.png');mask-image:url('img/nav/talent.png')" aria-hidden="true"></span><span class="drawer-label">天赋列表</span></a>
+<a class="drawer-item" href="exotic/"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/exotic.png');mask-image:url('img/nav/exotic.png')" aria-hidden="true"></span><span class="drawer-label">奇特具名</span></a>
+<a class="drawer-item" href="search/"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/search.png');mask-image:url('img/nav/search.png')" aria-hidden="true"></span><span class="drawer-label">装备搜索</span></a>
+<a class="drawer-item" href="setting/"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/setting.png');mask-image:url('img/nav/setting.png')" aria-hidden="true"></span><span class="drawer-label">软件设置</span></a>
+<a class="drawer-item" href="link/"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/link.png');mask-image:url('img/nav/link.png')" aria-hidden="true"></span><span class="drawer-label">相关链接</span></a>
+<a class="drawer-item" href="sponsor/"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/sponsor.png');mask-image:url('img/nav/sponsor.png')" aria-hidden="true"></span><span class="drawer-label">支持作者</span></a>
+<a class="drawer-item active" href="./" aria-current="page"><span class="nav-icon nav-icon-mask" style="-webkit-mask-image:url('img/nav/home.png');mask-image:url('img/nav/home.png')" aria-hidden="true"></span><span class="drawer-label">说明&amp;APP</span></a>
+</nav>
+        </aside>
     </div>
 
-    <div id="blazor-error-ui">
-        页面加载出错。
-        <a href="" class="reload">重新加载</a>
-        <a class="dismiss">×</a>
-    </div>
     <script src="js/platform.js"></script>
-    <!-- GitHub Pages 不提供 Brotli 内容协商，由 decode.js 在浏览器端解压预压缩资源 -->
-    <script src="decode.js"></script>
-    <script src="_framework/blazor.webassembly.js" autostart="false"></script>
     <script>
-        Blazor.start({
-            loadBootResource: function (type, name, defaultUri, integrity) {
-                // 本地开发没有 .br 文件，交给 Blazor 默认加载逻辑（与 platform.js 的 SW 判断保持一致）
-                var isLocalHost = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(location.hostname);
-                if (type !== 'dotnetjs' && !isLocalHost) {
-                    return (async function () {
-                        const response = await fetch(defaultUri + '.br', { cache: 'no-cache' });
-                        if (!response.ok) {
-                            throw new Error(response.statusText);
-                        }
-                        const originalResponseBuffer = await response.arrayBuffer();
-                        const originalResponseArray = new Int8Array(originalResponseBuffer);
-                        const decompressedResponseArray = BrotliDecode(originalResponseArray);
-                        const contentType = type === 'dotnetwasm' ? 'application/wasm' : 'application/octet-stream';
-                        return new Response(decompressedResponseArray, { headers: { 'content-type': contentType } });
-                    })();
-                }
-            }
-        });
+        try {
+            d2bt.initNav();
+            // 空闲时预热 .NET 运行时，第一次进工具页时大半已在缓存里
+            d2bt.prefetchApp();
+        } catch (e) { }
     </script>
 </body>
 
